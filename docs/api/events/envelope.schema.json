@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/envelope.schema.json",
+  "$id": "https://daleelna.example/schemas/events/envelope.schema.json",
   "title": "Event envelope",
   "description": "Every event on the Event Bus and in the outbox collection uses this envelope.",
   "type": "object",
@@ -35,7 +35,8 @@
       "enum": [
         "Applications Module",
         "Consent Module",
-        "Quota Module"
+        "Quota Module",
+        "Jobs Module"
       ]
     },
     "traceId": {

@@ -1,4 +1,4 @@
-"""Checks M2 traceability coverage. Run: python3 docs/traceability/check_traceability.py (from repo root).
+"""Checks traceability coverage (Daleelna Careers). Run: python3 docs/traceability/check_traceability.py (from repo root).
 Fails (exit 1) when a QAS from M1 has no row, an element is not in docs/elements.yaml, an element never appears
 in any diagram source, a tactic is not in the catalog, an ADR file is missing, an ADR is never traced,
 or an M3 test id is missing or duplicated."""

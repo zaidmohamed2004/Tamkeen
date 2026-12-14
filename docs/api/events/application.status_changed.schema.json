@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/application.status_changed.schema.json",
+  "$id": "https://daleelna.example/schemas/events/application.status_changed.schema.json",
   "title": "application.status_changed",
   "description": "Employer changed a status. Consumers: Notifications Module (email), Audit Module.",
   "allOf": [
@@ -23,7 +23,7 @@
       "additionalProperties": false,
       "required": [
         "applicationId",
-        "seekerUid",
+        "memberUid",
         "from",
         "to"
       ],
@@ -31,7 +31,7 @@
         "applicationId": {
           "type": "string"
         },
-        "seekerUid": {
+        "memberUid": {
           "type": "string"
         },
         "from": {

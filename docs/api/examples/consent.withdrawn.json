@@ -7,7 +7,7 @@
   "traceId": "t-123",
   "data": {
     "consentId": "6740a2aac9e77a0012ac0003",
-    "seekerUid": "u_karim",
+    "memberUid": "u_omar",
     "purpose": "quota_counting",
     "purgeBefore": "2026-11-26T10:00:00Z"
   }

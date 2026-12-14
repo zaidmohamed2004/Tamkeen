@@ -1,19 +1,19 @@
-# Single element vocabulary for every M2 view. Names must appear exactly like this in diagrams and tables.
+# Single element vocabulary for every view of Daleelna Careers. Names must appear exactly like this in diagrams and tables.
 people:
-  - Job Seeker
-  - Job Coach
-  - Employer HR
+  - Member
+  - Company HR
   - Verifier
+  - Platform Admin
 containers:
   - Web App
-  - Tamkeen API
+  - Daleelna API
   - Main Database
   - Sensitive Store
 external_systems:
   - Firebase Authentication
   - Brevo Email API
-  - Tamkeen Mobile App
   - Uptime Monitor
+  - Auditor Tools
 web_components:
   - Draft Store
   - API Client
@@ -25,6 +25,7 @@ api_components:
   - Problem Handler
   - Accounts Module
   - Profiles Module
+  - Network Module
   - Companies Module
   - Jobs Module
   - Search Cache

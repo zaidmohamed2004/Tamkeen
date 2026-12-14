@@ -1,0 +1,14 @@
+{
+  "id": "0b8f6c1e-4a5b-4c3d-9e2f-000000000007",
+  "type": "job.reported",
+  "version": 1,
+  "occurredAt": "2026-12-03T14:00:00Z",
+  "producer": "Jobs Module",
+  "data": {
+    "jobId": "6740b111c9e77a0012ac0009",
+    "companyId": "6740a002c9e77a0012aa0002",
+    "reason": "asks_for_money",
+    "reportCount": 1,
+    "hidden": false
+  }
+}

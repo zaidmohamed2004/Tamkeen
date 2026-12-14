@@ -1,22 +1,22 @@
-%% Figure 3. Dynamic view SD-1: a job seeker applies (FR-07, QAS-3)
+%% Figure 3. Dynamic view SD-1: a member applies (FR-07, QAS-3)
 sequenceDiagram
   autonumber
-  actor S as Job Seeker
+  actor S as Member
   participant W as Web App (Draft Store, API Client)
   participant F as Firebase Authentication
-  participant G as Tamkeen API: Rate Limiter, Auth Guard, Access Policy
+  participant G as Daleelna API: Rate Limiter, Auth Guard, Access Policy
   participant I as Idempotency Filter
   participant A as Applications Module
   participant P as Profiles Module
   participant D as Main Database
   participant B as Event Bus
   Note over S,B: Legend: solid arrow = request or call, dashed arrow = reply, Note = component behaviour
-  S->>W: Presses "Send application" (chose which work needs to share)
+  S->>W: Presses "Send application" (sharing "verified" is off unless she ticks it)
   W->>W: Draft Store saves the form + Idempotency-Key K (UUID)
   W->>F: getIdToken()
   F-->>W: ID token (short-lived)
   W->>G: POST /v1/applications, Bearer token, Idempotency-Key: K
-  G->>G: verify token, role = job_seeker, rate limit ok
+  G->>G: verify token, role = member, rate limit ok
   G->>I: forward request
   I->>D: reserve key K (unique index)
   D-->>I: new key

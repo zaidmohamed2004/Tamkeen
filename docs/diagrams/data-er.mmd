@@ -1,15 +1,20 @@
 %% Figure 8. Data view: main entities (Main Database and Sensitive Store)
 erDiagram
-  USERS ||--o| PROFILES : "has (job seeker)"
+  USERS ||--o| PROFILES : "has (member)"
   USERS ||--o{ COMPANY_MEMBERS : "belongs to (HR)"
+  USERS ||--o{ POSTS : writes
+  USERS ||--o{ CONNECTIONS : "invites or accepts"
+  USERS ||--o{ MENTORSHIPS : "asks or mentors"
   COMPANIES ||--o{ COMPANY_MEMBERS : has
   COMPANIES ||--o{ JOBS : posts
+  JOBS ||--o{ JOB_REPORTS : "reported in"
   JOBS ||--o{ APPLICATIONS : receives
   PROFILES ||--o{ APPLICATIONS : sends
-  APPLICATIONS ||--o| EMPLOYMENTS : "becomes, when hired"
+  APPLICATIONS ||--o| EMPLOYMENTS : "counts, after the member confirms"
   COMPANIES ||--o{ EMPLOYMENTS : employs
   COMPANIES ||--o{ QUOTA_SNAPSHOTS : "monthly result"
   QUOTA_RULES ||--o{ QUOTA_SNAPSHOTS : "computed with"
+  QUOTA_SNAPSHOTS ||--o{ COMPLIANCE_REPORTS : "exported as"
   USERS ||--o{ VERIFICATION_REQUESTS : submits
   USERS ||--o{ CONSENTS : gives
   USERS ||--o| SENSITIVE_RECORDS : "has (vault)"
@@ -17,13 +22,32 @@ erDiagram
   VERIFICATION_REQUESTS ||--o| CARD_FILES : "uploads (deleted after decision)"
   USERS {
     string uid PK "Firebase uid"
-    string role "job_seeker | coach | hr | verifier | admin"
-    object preferences "language, textSize, theme, easyRead"
+    string role "member | hr | verifier | admin"
+    object preferences "language, textSize, contrast, reduceMotion"
   }
   PROFILES {
     string uid PK
+    array experience
     array skills
-    array workNeeds "e.g. screen_reader, step_free_access"
+    array workNeeds "what helps me work"
+  }
+  POSTS {
+    objectId id PK
+    string authorUid FK
+    string text
+    date createdAt
+  }
+  CONNECTIONS {
+    objectId id PK
+    string fromUid FK
+    string toUid FK
+    string state "invited | connected"
+  }
+  MENTORSHIPS {
+    objectId id PK
+    string menteeUid FK
+    string mentorUid FK
+    string state "asked | active"
   }
   COMPANIES {
     objectId id PK
@@ -35,23 +59,33 @@ erDiagram
     objectId id PK
     objectId companyId FK
     array accommodations
+    bool realJobConfirmed
+    bool noFeeConfirmed
     string status
+  }
+  JOB_REPORTS {
+    objectId id PK
+    objectId jobId FK
+    string reporterUid FK
+    string reason
   }
   APPLICATIONS {
     objectId id PK
     objectId jobId FK
     string uid FK
-    array sharedNeeds "subset the seeker chose"
+    bool verifiedShared "off by default"
     string status
+    string hireState "RECORDED_NOT_COUNTED | CONFIRMED"
   }
   EMPLOYMENTS {
     objectId id PK
     objectId companyId FK
     string uid FK
     date start
+    bool counts
   }
   QUOTA_RULES {
-    int version PK
+    string version PK "e.g. EG-L10-2018-A22-v1"
     number percent
     int minHeadcount
     string rounding
@@ -63,6 +97,13 @@ erDiagram
     int required
     int current
     int gap
+  }
+  COMPLIANCE_REPORTS {
+    objectId id PK
+    objectId companyId FK
+    string month
+    string ruleVersion
+    string sha256
   }
   CONSENTS {
     objectId id PK
@@ -81,6 +122,8 @@ erDiagram
     objectId id PK
     string uid FK
     string kind "company | pwd"
+    array checks "name match, still valid"
+    array reviews "first and second reviewer"
     string decision
   }
   CARD_FILES {

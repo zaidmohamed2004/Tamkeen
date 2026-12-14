@@ -12,4 +12,10 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.schema.json') && f 
   const bad = JSON.parse(JSON.stringify(ex)); bad.data.disabilityStatus = 'visual';
   const leak = v(bad); console.log((leak ? 'FAIL ' : 'PASS ') + name + ' rejects extra field disabilityStatus'); if (leak) fail++;
 }
+// Compliance report (QAS-8, T-INT-08): the example must match the published schema.
+const rep = JSON.parse(fs.readFileSync('docs/api/reports/compliance-report.schema.json'));
+const rv = ajv.compile(rep); const rex = JSON.parse(fs.readFileSync('docs/api/reports/compliance-report.example.json'));
+if (rv(rex)) console.log('PASS compliance-report example'); else { fail++; console.log('FAIL compliance-report example', rv.errors); }
+const rbad = JSON.parse(JSON.stringify(rex)); rbad.hires[0].disabilityType = 'visual';
+if (rv(rbad)) { fail++; console.log('FAIL compliance-report accepts disabilityType'); } else console.log('PASS compliance-report rejects extra field disabilityType');
 process.exit(fail ? 1 : 0);

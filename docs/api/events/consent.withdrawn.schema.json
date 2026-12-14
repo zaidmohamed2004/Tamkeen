@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/consent.withdrawn.schema.json",
+  "$id": "https://daleelna.example/schemas/events/consent.withdrawn.schema.json",
   "title": "consent.withdrawn",
   "description": "Consent withdrawn; sensitive data must be gone before purgeBefore (24 h). Consumers: Quota Module (recount), Audit Module.",
   "allOf": [
@@ -23,7 +23,7 @@
       "additionalProperties": false,
       "required": [
         "consentId",
-        "seekerUid",
+        "memberUid",
         "purpose",
         "purgeBefore"
       ],
@@ -31,7 +31,7 @@
         "consentId": {
           "type": "string"
         },
-        "seekerUid": {
+        "memberUid": {
           "type": "string"
         },
         "purpose": {

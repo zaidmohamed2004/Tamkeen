@@ -1,10 +1,10 @@
-%% Figure 4. Dynamic view SD-2 (QAS-5): the API is asleep or restarting while a job seeker applies
+%% Figure 4. Dynamic view SD-2 (QAS-5): the API is asleep or restarting while a member applies
 sequenceDiagram
   autonumber
-  actor S as Job Seeker
+  actor S as Member
   participant W as Web App (Draft Store, API Client)
   participant R as Render free host
-  participant T as Tamkeen API
+  participant T as Daleelna API
   participant I as Idempotency Filter
   participant D as Main Database
   Note over S,D: Legend: solid arrow = request, dashed arrow = reply, X arrow = failed call, rect = retry loop

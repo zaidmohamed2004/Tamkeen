@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daleelna.example/schemas/events/job.reported.schema.json",
+  "title": "job.reported",
+  "description": "A member reported a job as a possible scam (asks for money, fake company, unsafe). The Jobs Module hides the job after 3 reports from different members until a verifier looks. Consumers: Audit Module, Notifications Module (tells the verifiers).",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "job.reported"
+    },
+    "version": {
+      "const": 1
+    },
+    "producer": {
+      "const": "Jobs Module"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobId",
+        "companyId",
+        "reason",
+        "reportCount"
+      ],
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "companyId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "asks_for_money",
+            "fake_company",
+            "unsafe_or_misleading",
+            "other"
+          ]
+        },
+        "reportCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hidden": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

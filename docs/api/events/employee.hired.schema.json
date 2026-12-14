@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/employee.hired.schema.json",
+  "$id": "https://daleelna.example/schemas/events/employee.hired.schema.json",
   "title": "employee.hired",
-  "description": "A candidate was hired. Consumer: Quota Module (asks Consent Module isVerifiedPwd), Audit Module. Carries no disability data.",
+  "description": "HR marked an applicant as hired. The hire is recorded, not counted: the Quota Module saves it as pending and waits for hire.confirmed from the member. Consumers: Quota Module, Notifications Module (asks the member to confirm), Audit Module. Carries no disability data.",
   "allOf": [
     {
       "$ref": "envelope.schema.json"
@@ -13,7 +13,7 @@
       "const": "employee.hired"
     },
     "version": {
-      "const": 1
+      "const": 2
     },
     "producer": {
       "const": "Applications Module"
@@ -24,8 +24,9 @@
       "required": [
         "applicationId",
         "companyId",
-        "seekerUid",
-        "startDate"
+        "memberUid",
+        "startDate",
+        "hireState"
       ],
       "properties": {
         "applicationId": {
@@ -34,12 +35,19 @@
         "companyId": {
           "type": "string"
         },
-        "seekerUid": {
+        "memberUid": {
           "type": "string"
         },
         "startDate": {
           "type": "string",
           "format": "date"
+        },
+        "hireState": {
+          "const": "RECORDED_NOT_COUNTED"
+        },
+        "recordedBy": {
+          "type": "string",
+          "description": "uid of the Company HR user who marked the hire."
         }
       }
     }

@@ -1,8 +1,7 @@
-%% Figure 2. C4 Level 3: components of the Tamkeen API container
+%% Figure 2. C4 Level 3: components of the Daleelna API container
 flowchart TB
   web["<b>Web App</b><br/>[Container]"]
-  mobile["<b>Tamkeen Mobile App</b><br/>[External system]"]
-  subgraph apib["Tamkeen API [Container: Node.js 22 LTS + Express 5]"]
+  subgraph apib["Daleelna API [Container: Node.js 22 LTS + Express 5]"]
     subgraph pipe["Request pipeline (every request, in this order)"]
       rl["<b>Rate Limiter</b><br/>per IP and per user"]
       ag["<b>Auth Guard</b><br/>verifies Firebase ID token"]
@@ -12,20 +11,21 @@ flowchart TB
     end
     subgraph mods["Business modules (each owns its collections)"]
       acc["<b>Accounts Module</b><br/>users, roles, preferences"]
-      prof["<b>Profiles Module</b><br/>skills, work needs"]
+      prof["<b>Profiles Module</b><br/>experience, skills, what helps me work"]
+      net["<b>Network Module</b><br/>feed posts, connections, mentors"]
       comp["<b>Companies Module</b><br/>company, headcount, members"]
-      jobs["<b>Jobs Module</b><br/>postings, accommodations"]
-      match["<b>Matching Module</b><br/>rule-based score + reasons"]
-      appl["<b>Applications Module</b><br/>apply, status, shared needs"]
-      quota["<b>Quota Module</b><br/>rules, employments, snapshots"]
-      verif["<b>Verification Module</b><br/>company + PwD checks"]
+      jobs["<b>Jobs Module</b><br/>postings, scam checks, reports"]
+      match["<b>Matching Module</b><br/>rule-based match % + reasons"]
+      appl["<b>Applications Module</b><br/>apply, status, hire confirmation"]
+      quota["<b>Quota Module</b><br/>rules, hires, snapshots, report"]
+      verif["<b>Verification Module</b><br/>card checks, second reviewer"]
       cons["<b>Consent Module</b><br/>only door to Sensitive Store"]
     end
     subgraph shared["Shared components"]
       bus["<b>Event Bus</b><br/>in-process publish-subscribe"]
       cache["<b>Search Cache</b><br/>in-memory, 60 s TTL"]
       notif["<b>Notifications Module</b><br/>outbox dispatcher"]
-      audit["<b>Audit Module</b><br/>append-only log"]
+      audit["<b>Audit Module</b><br/>append-only log, company security log"]
       ph["<b>Problem Handler</b><br/>RFC 9457 problem+json"]
     end
   end
@@ -34,12 +34,12 @@ flowchart TB
   idp["<b>Firebase Authentication</b>"]
   mail["<b>Brevo Email API</b>"]
   web -->|"HTTPS REST /v1"| rl
-  mobile -->|"HTTPS REST /v1"| rl
   ag -->|"public keys, HTTPS"| idp
-  idf -->|"routes to"| acc
+  idf -->|"routes to"| net
   idf -->|"routes to"| appl
   idf -->|"routes to"| quota
   jobs -->|"read-through"| cache
+  net -->|"jobs for the feed"| match
   match -->|"calls"| prof
   match -->|"calls"| jobs
   appl -->|"calls"| jobs
@@ -47,10 +47,10 @@ flowchart TB
   verif -->|"stores card, records result"| cons
   quota -->|"isVerifiedPwd(uid): boolean"| cons
   appl -->|"publishes events"| bus
-  bus -->|"employee.hired"| quota
+  bus -->|"hire.confirmed"| quota
   bus -->|"all events"| notif
   bus -->|"all events"| audit
-  acc -->|"Mongoose, TLS"| db
+  net -->|"Mongoose, TLS"| db
   appl -->|"Mongoose, TLS"| db
   quota -->|"Mongoose, TLS"| db
   cons -->|"separate DB user, TLS"| vault
@@ -66,9 +66,9 @@ flowchart TB
   classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
   classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
   classDef note fill:#ffffff,stroke:#bbbbbb,color:#333333
-  class rl,ag,ap,idf,acc,prof,comp,jobs,match,appl,quota,verif,cons,bus,cache,notif,audit,ph component
+  class rl,ag,ap,idf,acc,prof,net,comp,jobs,match,appl,quota,verif,cons,bus,cache,notif,audit,ph component
   class web,db,vault container
-  class mobile,idp,mail external
+  class idp,mail external
   style apib fill:none,stroke:#438dd5,stroke-dasharray:6 4
   style legend fill:#fafafa,stroke:#cccccc
   style pipe fill:#f4f8fc,stroke:#9bb8d6

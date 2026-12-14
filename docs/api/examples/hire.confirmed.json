@@ -1,0 +1,15 @@
+{
+  "id": "0b8f6c1e-4a5b-4c3d-9e2f-000000000006",
+  "type": "hire.confirmed",
+  "version": 1,
+  "occurredAt": "2026-12-01T09:12:00Z",
+  "producer": "Applications Module",
+  "traceId": "t-130",
+  "data": {
+    "applicationId": "6740a1f2c9e77a0012ab0001",
+    "companyId": "6740a001c9e77a0012aa0001",
+    "memberUid": "u_salma",
+    "startDate": "2026-12-01",
+    "confirmedAt": "2026-12-01T09:12:00Z"
+  }
+}

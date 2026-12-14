@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/quota.recalculated.schema.json",
+  "$id": "https://daleelna.example/schemas/events/quota.recalculated.schema.json",
   "title": "quota.recalculated",
-  "description": "Quota snapshot changed. Consumer: Audit Module; later the Tamkeen platform via webhook.",
+  "description": "Quota snapshot changed. Consumer: Audit Module; also feeds the compliance report.",
   "allOf": [
     {
       "$ref": "envelope.schema.json"
@@ -27,7 +27,8 @@
         "required",
         "current",
         "gap",
-        "ruleVersion"
+        "ruleVersion",
+        "pendingHires"
       ],
       "properties": {
         "companyId": {
@@ -50,8 +51,14 @@
           "minimum": 0
         },
         "ruleVersion": {
+          "type": "string",
+          "pattern": "^[A-Z0-9-]+-v[0-9]+$",
+          "description": "Quota rule version in force, e.g. EG-L10-2018-A22-v1."
+        },
+        "pendingHires": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 0,
+          "description": "Hires recorded by HR that the member has not confirmed yet. Not counted."
         }
       }
     }

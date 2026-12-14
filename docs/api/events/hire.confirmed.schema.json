@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daleelna.example/schemas/events/hire.confirmed.schema.json",
+  "title": "hire.confirmed",
+  "description": "The member confirmed she started work. Only now may the Quota Module count the hire (after asking the Consent Module isVerifiedPwd). Consumers: Quota Module, Audit Module. Carries no disability data.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "hire.confirmed"
+    },
+    "version": {
+      "const": 1
+    },
+    "producer": {
+      "const": "Applications Module"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationId",
+        "companyId",
+        "memberUid",
+        "startDate",
+        "confirmedAt"
+      ],
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "companyId": {
+          "type": "string"
+        },
+        "memberUid": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

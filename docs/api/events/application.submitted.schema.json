@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/zaidmohamed2004/Tamkeen/docs/api/events/application.submitted.schema.json",
+  "$id": "https://daleelna.example/schemas/events/application.submitted.schema.json",
   "title": "application.submitted",
   "description": "A job seeker applied. Consumers: Notifications Module, Audit Module.",
   "allOf": [
@@ -25,7 +25,7 @@
         "applicationId",
         "jobId",
         "companyId",
-        "seekerUid"
+        "memberUid"
       ],
       "properties": {
         "applicationId": {
@@ -37,7 +37,7 @@
         "companyId": {
           "type": "string"
         },
-        "seekerUid": {
+        "memberUid": {
           "type": "string"
         }
       }

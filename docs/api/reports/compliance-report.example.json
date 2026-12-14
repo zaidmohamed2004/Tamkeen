@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "companyId": "6740a001c9e77a0012aa0001",
+  "companyName": "Nile Logistics",
+  "month": "2026-12",
+  "generatedAt": "2026-12-05T08:00:00Z",
+  "ruleVersion": "EG-L10-2018-A22-v1",
+  "legalReference": "Law 10/2018, Article 22",
+  "headcount": 120,
+  "required": 6,
+  "verifiedHires": 3,
+  "gap": 3,
+  "hires": [
+    {
+      "name": "Nour El-Din Ali",
+      "startDate": "2026-03-01",
+      "counts": true,
+      "reason": "counts"
+    },
+    {
+      "name": "Youssef Gamal",
+      "startDate": "2026-06-15",
+      "counts": true,
+      "reason": "counts"
+    },
+    {
+      "name": "Salma Hassan",
+      "startDate": "2026-12-01",
+      "counts": true,
+      "reason": "counts"
+    },
+    {
+      "name": "Hana Mostafa",
+      "startDate": "2026-11-20",
+      "counts": false,
+      "reason": "not_confirmed_by_employee"
+    },
+    {
+      "name": "Laila Mahmoud",
+      "startDate": "2026-10-01",
+      "counts": false,
+      "reason": "card_not_verified"
+    }
+  ],
+  "sha256": "c221ea268f7d25f4e72f8370a9346f3180701e4ec6cbef40fc8d310229c25921"
+}

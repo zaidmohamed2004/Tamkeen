@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
-  title: Tamkeen API
+  title: Daleelna API
   version: 1.0.0
-  summary: Inclusive employment and 5% quota compliance platform (CSE4203, team Success Enablers).
+  summary: Professional network, job platform and 5% quota tracker for people with disabilities (CSE4203, team Success Enablers).
   description: |
-    Main interfaces of the Tamkeen API container (see docs/diagrams/c4-l3-api-components.mmd).
+    Main interfaces of the Daleelna API container (see docs/diagrams/c4-l3-api-components.mmd).
     Every request passes Rate Limiter, Auth Guard, Access Policy and, for POST, Idempotency Filter.
     Errors use `application/problem+json` (RFC 9457, which replaced RFC 7807 with the same format).
-    Employer-facing responses never contain disability status, card files or consent records (QAS-3).
+    Company-facing responses never contain disability status, card files or consent records (QAS-3).
+    A hire counts for the quota only after the member confirms she started work (ADR-009).
   license:
     name: MIT
     identifier: MIT
@@ -15,7 +16,7 @@ info:
     name: Success Enablers
     url: https://github.com/zaidmohamed2004/Tamkeen
 servers:
-  - url: https://tamkeen-api.onrender.com/v1
+  - url: https://daleelna-api.onrender.com/v1
     description: Production demo (Render free web service; may take about a minute to wake)
   - url: http://{host}/v1
     description: Local development (docker compose)
@@ -31,13 +32,17 @@ tags:
   - name: Accounts
     description: Accounts Module. Current user and accessibility preferences.
   - name: Profiles
-    description: Profiles Module. Skills and work needs (never a diagnosis).
+    description: Profiles Module. Experience, skills and what helps the member work (never a diagnosis).
+  - name: Network
+    description: Network Module. Home feed, posts, connections and mentors (ADR-008).
   - name: Consents
     description: Consent Module. The only door to the Sensitive Store.
   - name: Jobs
-    description: Jobs Module and Matching Module.
+    description: Jobs Module and Matching Module. Includes the scam job checks and reports (ADR-010).
   - name: Applications
     description: Applications Module.
+  - name: Security
+    description: Audit Module. The security log a Company HR can see for their own company.
   - name: Quota
     description: Quota Module.
   - name: Verification
@@ -106,10 +111,10 @@ paths:
       tags: [Profiles]
       operationId: getMyProfile
       summary: Own talent profile
-      description: Profiles Module. Role job_seeker only.
+      description: Profiles Module. Role member only.
       responses:
         '200':
-          description: The job seeker's profile.
+          description: The member's profile.
           content:
             application/json:
               schema:
@@ -122,7 +127,7 @@ paths:
       tags: [Profiles]
       operationId: putMyProfile
       summary: Create or replace own talent profile
-      description: Profiles Module. Role job_seeker only. Work needs are a fixed list; there is no diagnosis field.
+      description: Profiles Module. Role member only. Work needs are a fixed list; there is no diagnosis field.
       requestBody:
         required: true
         content:
@@ -147,7 +152,7 @@ paths:
       tags: [Consents]
       operationId: giveConsent
       summary: Give explicit consent before disability data is stored (FR-04)
-      description: Consent Module. Must succeed before any verification upload. Role job_seeker or coach acting with permission.
+      description: Consent Module. Must succeed before any verification upload. Role member.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -186,12 +191,139 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /feed:
+    get:
+      tags: [Network]
+      operationId: getFeed
+      summary: Home feed with posts and matching jobs (FR-15)
+      description: Network Module. Role member. Posts from connections and followed companies, plus up to 3 jobs from the Matching Module with a match %.
+      parameters:
+        - name: cursor
+          in: query
+          description: Opaque cursor from the previous page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of the feed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /posts:
+    post:
+      tags: [Network]
+      operationId: createPost
+      summary: Write a post (FR-15)
+      description: Network Module. Role member or hr. Plain text, the same fee text check as jobs runs on posts from companies.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      responses:
+        '201':
+          description: Post created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /connections:
+    get:
+      tags: [Network]
+      operationId: listConnections
+      summary: Invitations, connections and mentors (FR-16)
+      description: Network Module. Role member. Own connections only.
+      responses:
+        '200':
+          description: The member's network.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Connection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Network]
+      operationId: inviteConnection
+      summary: Invite someone to connect, or ask them to be a mentor (FR-16)
+      description: Network Module. Role member. Rate limited to stop spam invitations.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectionInput'
+      responses:
+        '201':
+          description: Invitation sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /connections/{connectionId}:
+    put:
+      tags: [Network]
+      operationId: answerInvitation
+      summary: Accept or ignore an invitation (FR-16)
+      description: Network Module. Only the invited member.
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer]
+              properties:
+                answer:
+                  type: string
+                  enum: [accept, ignore]
+      responses:
+        '200':
+          description: Updated connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /jobs:
     get:
       tags: [Jobs]
       operationId: searchJobs
       summary: Search jobs with accessibility filters (FR-06, QAS-6)
-      description: Jobs Module through Search Cache (60 s TTL). Anonymous calls are allowed; signed-in job seekers also get match reasons.
+      description: Jobs Module through Search Cache (60 s TTL). Anonymous calls are allowed; signed-in members also get a match % with reasons. Jobs hidden after reports are left out.
       security:
         - firebaseIdToken: []
         - {}
@@ -247,8 +379,12 @@ paths:
     post:
       tags: [Jobs]
       operationId: createJob
-      summary: Post a job with the accommodations offered (FR-05)
-      description: Jobs Module. Role hr of a verified company. The Access Policy sets companyId from the caller, never from the body.
+      summary: Post a job with the support offered (FR-05, FR-18)
+      description: |
+        Jobs Module. Role hr of a verified company. The Access Policy sets companyId from the caller, never from the body.
+        Scam checks (ADR-010): both confirmations must be true, and the text is scanned for fee or payment wording
+        (for example "training fee", "pay to apply", a WhatsApp number asking for transfers). A match returns 422.
+        The first job of a newly verified company goes live only after a verifier reviews it (status in_review).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -272,12 +408,14 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/IdempotencyConflict'
+        '422':
+          $ref: '#/components/responses/JobRejected'
   /jobs/{jobId}:
     get:
       tags: [Jobs]
       operationId: getJob
-      summary: Job details, with match reasons when the caller is a job seeker (FR-10)
-      description: Jobs Module plus Matching Module for job seekers.
+      summary: Job details, with match reasons when the caller is a member (FR-10)
+      description: Jobs Module plus Matching Module for members (match %).
       security:
         - firebaseIdToken: []
         - {}
@@ -292,23 +430,49 @@ paths:
                 $ref: '#/components/schemas/Job'
         '404':
           $ref: '#/components/responses/NotFound'
+  /jobs/{jobId}/reports:
+    post:
+      tags: [Jobs]
+      operationId: reportJob
+      summary: Report a job as a possible scam (FR-18)
+      description: Jobs Module. Any signed-in member, once per job. Publishes job.reported; after 3 reports from different members the job is hidden until a verifier reviews it.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobReportInput'
+      responses:
+        '202':
+          description: Report saved. The member is thanked and told a person will look at it.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /jobs/{jobId}/applications:
     get:
       tags: [Applications]
       operationId: listJobApplications
-      summary: Applicants for one job (employer view, role projection)
-      description: "Applications Module, employer projection only. Access Policy checks the job belongs to the caller's company."
+      summary: Applicants for one job (company view, role projection)
+      description: "Applications Module, company projection only. Access Policy checks the job belongs to the caller's company."
       parameters:
         - $ref: '#/components/parameters/JobId'
       responses:
         '200':
-          description: Applicants, projected for the employer role.
+          description: Applicants, projected for the hr role.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EmployerApplicationView'
+                  $ref: '#/components/schemas/CompanyApplicationView'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -355,10 +519,10 @@ paths:
       tags: [Applications]
       operationId: listMyApplications
       summary: Own applications and their status (FR-07)
-      description: Applications Module. Role job_seeker, own applications only.
+      description: Applications Module. Role member, own applications only, with the hire state.
       responses:
         '200':
-          description: The job seeker's applications.
+          description: The member's applications.
           content:
             application/json:
               schema:
@@ -371,8 +535,8 @@ paths:
     patch:
       tags: [Applications]
       operationId: changeApplicationStatus
-      summary: Employer changes status; "hired" triggers the employee.hired event (FR-08)
-      description: "Applications Module. Role hr of the job's company. Publishes application.status_changed and, for hired, employee.hired."
+      summary: Company HR changes status; "hired" records the hire as not counted yet (FR-08)
+      description: "Applications Module. Role hr of the job's company. Publishes application.status_changed and, for hired, employee.hired with hireState RECORDED_NOT_COUNTED. The quota does not change until the member confirms (ADR-009)."
       parameters:
         - $ref: '#/components/parameters/ApplicationId'
       requestBody:
@@ -383,13 +547,43 @@ paths:
               $ref: '#/components/schemas/StatusChange'
       responses:
         '200':
-          description: Updated application (employer projection).
+          description: Updated application (company projection).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmployerApplicationView'
+                $ref: '#/components/schemas/CompanyApplicationView'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /applications/{applicationId}/confirm-start:
+    post:
+      tags: [Applications]
+      operationId: confirmStart
+      summary: Member confirms she started work, so the hire can count (FR-17)
+      description: Applications Module. Only the member who applied, only when the status is hired. Moves hireState to CONFIRMED and publishes hire.confirmed; the Quota Module then counts the hire if the member is verified. Confirming also records her consent that this hire is counted (purpose quota_counting).
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartConfirmation'
+      responses:
+        '200':
+          description: Hire confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -403,7 +597,7 @@ paths:
       tags: [Quota]
       operationId: getQuota
       summary: Quota dashboard for one company (FR-08)
-      description: Quota Module. Role hr of that company or admin. Reads the latest snapshot; never returns who is a PwD.
+      description: Quota Module. Role hr of that company or admin. Reads the latest snapshot with the rule version; never returns a disability type.
       parameters:
         - $ref: '#/components/parameters/CompanyId'
       responses:
@@ -419,6 +613,81 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /companies/{companyId}/quota/hires:
+    get:
+      tags: [Quota]
+      operationId: listQuotaHires
+      summary: Applicants and hires with whether each one counts (FR-08, FR-17)
+      description: Quota Module. Role hr of that company or admin. Each row says counts, not confirmed by the employee, or card not verified. No disability type, card number or file.
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+      responses:
+        '200':
+          description: Hires for the current month.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuotaHire'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /companies/{companyId}/quota/report:
+    get:
+      tags: [Quota]
+      operationId: downloadComplianceReport
+      summary: Download the monthly compliance report (FR-12, QAS-8)
+      description: Quota Module. Role hr of that company or admin. The JSON body follows docs/api/reports/compliance-report.schema.json, names the rule version and has the same numbers as the dashboard. A PDF copy is made from the same data.
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: month
+          in: query
+          required: true
+          description: Report month, for example 2026-12.
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-[0-9]{2}$'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplianceReport'
+            application/pdf:
+              schema:
+                type: string
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /companies/{companyId}/security-log:
+    get:
+      tags: [Security]
+      operationId: getSecurityLog
+      summary: Security log for one company (FR-20)
+      description: Audit Module. Role hr of that company. Shows blocked cross-company attempts, new-device sign-ins and failed sign-ins for the company's HR accounts. Read-only.
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+      responses:
+        '200':
+          description: Latest 100 entries, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items:
+                  $ref: '#/components/schemas/SecurityEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /admin/quota-rules:
     post:
       tags: [Quota]
@@ -493,8 +762,11 @@ paths:
     put:
       tags: [Verification]
       operationId: decideVerification
-      summary: Verifier approves or rejects; the uploaded file is deleted after the decision
-      description: Verification Module. Role verifier. Records the result in the Sensitive Store, deletes the file and writes an audit entry.
+      summary: Verifier approves or rejects; the uploaded file is deleted after the decision (FR-09, FR-19)
+      description: |
+        Verification Module. Role verifier. The name match and still-valid checks run first. If any check fails,
+        approved is refused with 409 until a second verifier (not the first one) also decides. Records the result
+        in the Sensitive Store, deletes the file and writes an audit entry.
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -512,6 +784,30 @@ paths:
                 $ref: '#/components/schemas/VerificationRequest'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /verification-requests/{requestId}/second-review:
+    post:
+      tags: [Verification]
+      operationId: askSecondReviewer
+      summary: Ask a second reviewer when a check failed (FR-19)
+      description: Verification Module. Role verifier. Moves the request to needs_second_review and notifies the other verifiers; the first reviewer cannot be the second.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Second review requested.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -558,6 +854,13 @@ components:
       required: true
       schema:
         type: string
+    ConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      description: Connection id.
+      schema:
+        type: string
     RequestId:
       name: requestId
       in: path
@@ -572,7 +875,7 @@ components:
           schema:
             $ref: '#/components/schemas/ValidationProblem'
           example:
-            type: https://tamkeen.example/problems/validation-failed
+            type: https://daleelna.example/problems/validation-failed
             title: Some fields need fixing
             status: 400
             detail: Skills must have at least one entry.
@@ -587,7 +890,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://tamkeen.example/problems/unauthenticated
+            type: https://daleelna.example/problems/unauthenticated
             title: Please sign in again
             status: 401
             detail: Your session has ended.
@@ -598,7 +901,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://tamkeen.example/problems/forbidden-tenant
+            type: https://daleelna.example/problems/forbidden-tenant
             title: You cannot access this company's data
             status: 403
     NotFound:
@@ -614,7 +917,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://tamkeen.example/problems/idempotency-conflict
+            type: https://daleelna.example/problems/idempotency-conflict
             title: This request is already being processed
             status: 409
     InvalidTransition:
@@ -623,6 +926,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    JobRejected:
+      description: The job failed the scam checks (a confirmation is missing or the text asks for money).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://daleelna.example/problems/fee-text-found
+            title: Jobs on Daleelna can't ask applicants for money
+            status: 422
+            detail: 'We found "500 EGP training fee" in the description. Please remove it.'
     PayloadTooLarge:
       description: Uploaded file is larger than 2 MB.
       content:
@@ -700,21 +1014,22 @@ components:
           type: string
     Role:
       type: string
-      enum: [job_seeker, coach, hr, verifier, admin]
+      enum: [member, hr, verifier, admin]
     Preferences:
       type: object
-      required: [language, textSize, theme, easyRead]
+      required: [language, textSize, theme, reduceMotion]
       properties:
         language:
           type: string
           enum: [ar, en]
         textSize:
-          type: string
-          enum: [normal, large, x-large]
+          type: integer
+          description: Text size in percent (QAS-2 is tested at 200).
+          enum: [100, 125, 150, 175, 200]
         theme:
           type: string
           enum: [default, high-contrast, dark]
-        easyRead:
+        reduceMotion:
           type: boolean
     User:
       type: object
@@ -798,9 +1113,6 @@ components:
         description:
           type: string
           maxLength: 5000
-        easyReadSummary:
-          type: string
-          maxLength: 600
         city:
           type: string
         remote:
@@ -819,6 +1131,19 @@ components:
           items:
             type: string
             enum: [written, video_captioned, in_person, with_interpreter]
+        confirmations:
+          type: object
+          description: Both must be true or the job is rejected (ADR-010).
+          required: [realJob, neverAskForMoney]
+          properties:
+            realJob:
+              type: boolean
+              const: true
+              description: This is a real job at our company.
+            neverAskForMoney:
+              type: boolean
+              const: true
+              description: We will never ask applicants for money.
     Job:
       allOf:
         - $ref: '#/components/schemas/JobInput'
@@ -833,7 +1158,7 @@ components:
               type: string
             status:
               type: string
-              enum: [open, closed]
+              enum: [in_review, open, hidden, closed]
             postedAt:
               type: string
               format: date-time
@@ -841,7 +1166,7 @@ components:
               $ref: '#/components/schemas/Match'
     Match:
       type: object
-      description: Rule-based, explainable match (ADR-007). Only for job seekers.
+      description: Rule-based, explainable match % (ADR-007). Only for members.
       required: [score, reasons]
       properties:
         score:
@@ -878,9 +1203,13 @@ components:
           type: string
         sharedNeeds:
           type: array
-          description: Subset of the seeker's work needs they chose to share with this employer.
+          description: Subset of the member's work needs she chose to share with this company.
           items:
             $ref: '#/components/schemas/WorkNeed'
+        shareVerified:
+          type: boolean
+          default: false
+          description: Share the Verified badge with this company. Off unless the member ticks it.
         coverNote:
           type: string
           maxLength: 2000
@@ -894,6 +1223,10 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/ApplicationStatus'
+        hireState:
+          type: [string, 'null']
+          enum: [RECORDED_NOT_COUNTED, CONFIRMED, null]
+          description: Set when status is hired. Only CONFIRMED can count for the quota.
         sharedNeeds:
           type: array
           items:
@@ -901,9 +1234,9 @@ components:
         createdAt:
           type: string
           format: date-time
-    EmployerApplicationView:
+    CompanyApplicationView:
       type: object
-      description: Employer projection. additionalProperties is false so contract tests fail if any extra field (e.g. disability status) leaks (QAS-3).
+      description: Company projection. additionalProperties is false so contract tests fail if any extra field (e.g. disability status) leaks (QAS-3).
       additionalProperties: false
       required: [id, jobId, candidateName, skills, sharedNeeds, status]
       properties:
@@ -953,14 +1286,19 @@ components:
         current:
           type: integer
           minimum: 0
-          description: Verified PwD employees.
+          description: Verified hires that the employee confirmed.
+        pendingHires:
+          type: integer
+          minimum: 0
+          description: Hires recorded by HR and waiting for the employee to confirm. Not counted.
         gap:
           type: integer
           minimum: 0
         percent:
           type: number
         ruleVersion:
-          type: integer
+          type: string
+          description: For example EG-L10-2018-A22-v1.
     QuotaRuleInput:
       type: object
       required: [percent, minHeadcount, rounding, effectiveFrom]
@@ -987,7 +1325,8 @@ components:
           required: [version, createdBy]
           properties:
             version:
-              type: integer
+              type: string
+              description: For example EG-L10-2018-A22-v1.
             createdBy:
               type: string
     VerificationRequest:
@@ -1001,7 +1340,24 @@ components:
           enum: [pwd, company]
         state:
           type: string
-          enum: [pending, approved, rejected]
+          enum: [pending, needs_second_review, approved, rejected]
+        checks:
+          type: array
+          description: Automatic checks shown to the verifier. The card itself is view-only and never returned here.
+          items:
+            type: object
+            required: [name, passed]
+            properties:
+              name:
+                type: string
+                enum: [name_matches_profile, card_still_valid]
+              passed:
+                type: boolean
+        reviewers:
+          type: array
+          maxItems: 2
+          items:
+            type: string
         reason:
           type: string
         createdAt:
@@ -1017,3 +1373,123 @@ components:
         reason:
           type: string
           maxLength: 500
+    StartConfirmation:
+      type: object
+      required: [startedOn, countConsent]
+      properties:
+        startedOn:
+          type: string
+          format: date
+        countConsent:
+          type: boolean
+          const: true
+          description: I agree that this job is counted for the company's 5% quota.
+    QuotaHire:
+      type: object
+      additionalProperties: false
+      required: [name, startDate, counts, reason]
+      properties:
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+        counts:
+          type: boolean
+        reason:
+          type: string
+          enum: [counts, not_confirmed_by_employee, card_not_verified]
+    ComplianceReport:
+      $ref: './reports/compliance-report.schema.json'
+    SecurityEvent:
+      type: object
+      required: [at, kind, summary]
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [CROSS_TENANT_BLOCKED, NEW_DEVICE_SIGN_IN, FAILED_SIGN_IN, ROLE_CHANGED, REPORT_DOWNLOADED]
+        actor:
+          type: string
+          description: Who did it, or "unknown" for blocked outside attempts.
+        summary:
+          type: string
+    JobReportInput:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [asks_for_money, fake_company, unsafe_or_misleading, other]
+        details:
+          type: string
+          maxLength: 500
+    PostInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 3000
+    Post:
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+        - type: object
+          required: [id, authorName, createdAt]
+          properties:
+            id:
+              type: string
+            authorName:
+              type: string
+            authorHeadline:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+    Feed:
+      type: object
+      required: [posts, matchingJobs]
+      properties:
+        posts:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Post'
+        matchingJobs:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Job'
+        nextCursor:
+          type: [string, 'null']
+    ConnectionInput:
+      type: object
+      required: [toUid, kind]
+      properties:
+        toUid:
+          type: string
+        kind:
+          type: string
+          enum: [connection, mentorship]
+        message:
+          type: string
+          maxLength: 300
+    Connection:
+      type: object
+      required: [id, otherName, kind, state]
+      properties:
+        id:
+          type: string
+        otherName:
+          type: string
+        otherHeadline:
+          type: string
+        kind:
+          type: string
+          enum: [connection, mentorship]
+        state:
+          type: string
+          enum: [invited, connected, ignored]
