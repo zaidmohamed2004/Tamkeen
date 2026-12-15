@@ -1,55 +1,39 @@
 %% Figure 6. Deployment view: production demo environment (free tiers)
-flowchart LR
-  subgraph dev["User device"]
-    br["<b>Browser</b> + screen reader<br/>runs <b>Web App</b><br/><b>Draft Store</b> in IndexedDB"]
+%% Notation from the section on deployment diagrams: node = box with «device» or «execution environment»,
+%% «artifact» = deployable file drawn inside the node it runs on, line = communication path labelled with its protocol.
+flowchart TB
+  subgraph dev["«device» User laptop or phone (web browser)"]
+    a1["«artifact»<br/><b>Web App</b> bundle running in the browser<br/>Draft Store in IndexedDB"]
   end
-  subgraph vercel["Vercel Hobby (global CDN)"]
-    webs["<b>Web App</b><br/>static React bundle"]
+  subgraph vercel["«execution environment» Vercel Hobby CDN"]
+    a2["«artifact»<br/><b>Web App</b> static files<br/>(dist/)"]
   end
-  subgraph render["Render Free web service, Frankfurt region"]
-    apic["<b>Daleelna API</b><br/>Node.js 22, 1 instance,<br/>sleeps after 15 min idle"]
+  subgraph render["«execution environment» Render Free, Node.js 22"]
+    a3["«artifact»<br/><b>Daleelna API</b> (app/api)<br/>× 1 instance, Frankfurt<br/>sleeps after 15 min idle"]
   end
-  subgraph atlas["MongoDB Atlas Free cluster, 3-node replica set"]
-    dbn[("<b>Main Database</b><br/>daleelna")]
-    vn[("<b>Sensitive Store</b><br/>daleelna_vault")]
+  subgraph atlas["«execution environment» MongoDB Atlas Free (3-node replica set)"]
+    a4[("«artifact»<br/><b>Main Database</b><br/>database daleelna")]
+    a5[("«artifact»<br/><b>Sensitive Store</b><br/>database daleelna_vault, own DB user")]
   end
-  subgraph google["Google Firebase (Spark plan)"]
-    idpn["<b>Firebase Authentication</b>"]
-  end
-  subgraph brevo["Brevo Free plan"]
-    mailn["<b>Brevo Email API</b>"]
-  end
-  subgraph gh["GitHub"]
-    ci["Repository + Actions CI<br/>lint, tests, axe, OpenAPI lint"]
-  end
-  monn["<b>Uptime Monitor</b><br/>free tier"]
-  br -->|"HTTPS, loads bundle"| webs
-  br -->|"HTTPS REST /v1"| apic
-  br -->|"HTTPS sign-in"| idpn
-  apic -->|"TLS, MongoDB wire"| dbn
-  apic -->|"TLS, separate DB user"| vn
-  apic -->|"HTTPS"| idpn
-  apic -->|"HTTPS"| mailn
-  monn -->|"GET /health every 5 min"| apic
-  ci -->|"deploy on push to main"| webs
-  ci -->|"deploy hook on push to main"| apic
-  subgraph legend["Legend"]
-    direction LR
-    lnode["dashed box = infrastructure node / environment"]:::note
-    lc["Container we deploy"]:::container
-    le["External system"]:::external
-    ln2["arrow = network link, label = protocol"]:::note
-  end
-  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
-  classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
-  classDef note fill:#ffffff,stroke:#bbbbbb,color:#333333
-  class br,webs,apic,dbn,vn container
-  class idpn,mailn,monn,ci external
-  style dev fill:none,stroke:#666,stroke-dasharray:6 4
-  style vercel fill:none,stroke:#666,stroke-dasharray:6 4
-  style render fill:none,stroke:#666,stroke-dasharray:6 4
-  style atlas fill:none,stroke:#666,stroke-dasharray:6 4
-  style google fill:none,stroke:#666,stroke-dasharray:6 4
-  style brevo fill:none,stroke:#666,stroke-dasharray:6 4
-  style gh fill:none,stroke:#666,stroke-dasharray:6 4
-  style legend fill:#fafafa,stroke:#cccccc
+  idp["<b>Firebase Authentication</b><br/>[external, Spark plan]"]
+  mail["<b>Brevo Email API</b><br/>[external, Free plan]"]
+  mon["<b>Uptime Monitor</b><br/>[external, free tier]"]
+  ci["<b>GitHub</b> repository + Actions<br/>[external]"]
+  a1 ---|"HTTPS (downloads bundle)"| a2
+  a1 ---|"HTTPS, REST /v1, Bearer token"| a3
+  a1 ---|"HTTPS (sign-in)"| idp
+  a3 ---|"TLS, MongoDB wire protocol"| a4
+  a3 ---|"TLS, separate DB user"| a5
+  a3 ---|"HTTPS (public keys)"| idp
+  a3 ---|"HTTPS POST /v3/smtp/email"| mail
+  mon ---|"HTTPS GET /health every 5 min"| a3
+  ci -.->|"«deploy» on push to main"| a2
+  ci -.->|"«deploy» hook on push to main"| a3
+  classDef art fill:#f3efe6,stroke:#8a7f6a,color:#222
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+  class a1,a2,a3,a4,a5 art
+  class idp,mail,mon,ci ext
+  style dev fill:#e6f4ef,stroke:#4e8f78
+  style vercel fill:#e6f4ef,stroke:#4e8f78
+  style render fill:#e6f4ef,stroke:#4e8f78
+  style atlas fill:#e6f4ef,stroke:#4e8f78

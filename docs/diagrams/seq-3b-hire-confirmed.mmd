@@ -1,0 +1,31 @@
+%% Figure 6. Dynamic view SD-3b: the member confirms she started work, then the hire counts (FR-15, QAS-8)
+sequenceDiagram
+  autonumber
+  actor M as Member
+  participant W as Web App
+  participant G as Daleelna API: Auth Guard, Access Policy
+  participant A as Applications Module
+  participant B as Event Bus
+  participant Q as Quota Module
+  participant C as Consent Module
+  participant D as Main Database
+  M->>W: My applications: "Yes, I started work on 1 Dec"
+  W->>G: POST /v1/applications/{id}/confirm-start (Idempotency-Key)
+  G->>A: confirmStart(id)
+  alt caller is not the member who applied
+    A-->>W: 403 problem+json (forbidden-role)
+  else the member who applied
+    A->>C: giveConsent(uid, quota_counting)
+    A->>D: one transaction: hireState CONFIRMED + outbox row hire.confirmed
+    A-->>W: 200 OK "Your job now counts"
+    A->>B: publish hire.confirmed (after commit)
+    B->>Q: hire.confirmed(companyId, memberUid, startDate)
+    Q->>C: isVerifiedPwd(uid)
+    alt card verified
+      C-->>Q: true (a boolean only, no disability details)
+      Q->>D: count the hire with the rule version in force, save snapshot (gap 4 → 3)
+    else card not verified
+      C-->>Q: false
+      Q->>D: keep the hire, mark it "not counted: card not verified"
+    end
+  end

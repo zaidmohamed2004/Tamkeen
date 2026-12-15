@@ -1,23 +1,14 @@
-%% Figure 8. Data view: main entities and relationships (key fields are listed in the SAD table under the figure)
+%% Figure 9a. Data view, part 1: people, the network, companies, jobs and applications (Main Database)
+%% Legend: crow's foot notation: || exactly one, o| zero or one, o{ zero or more. Key fields are in the SAD table under the figures.
 erDiagram
   direction LR
   USERS ||--o| PROFILES : "has (member)"
-  USERS ||--o{ COMPANY_MEMBERS : "belongs to (HR)"
   USERS ||--o{ POSTS : writes
   USERS ||--o{ CONNECTIONS : "invites or accepts"
   USERS ||--o{ MENTORSHIPS : "asks or mentors"
+  USERS ||--o{ COMPANY_MEMBERS : "is HR of"
   COMPANIES ||--o{ COMPANY_MEMBERS : has
   COMPANIES ||--o{ JOBS : posts
   JOBS ||--o{ JOB_REPORTS : "reported in"
   JOBS ||--o{ APPLICATIONS : receives
   PROFILES ||--o{ APPLICATIONS : sends
-  APPLICATIONS ||--o| EMPLOYMENTS : "counts, after the member confirms"
-  COMPANIES ||--o{ EMPLOYMENTS : employs
-  COMPANIES ||--o{ QUOTA_SNAPSHOTS : "monthly result"
-  QUOTA_RULES ||--o{ QUOTA_SNAPSHOTS : "computed with"
-  QUOTA_SNAPSHOTS ||--o{ COMPLIANCE_REPORTS : "exported as"
-  USERS ||--o{ VERIFICATION_REQUESTS : submits
-  USERS ||--o{ CONSENTS : gives
-  USERS ||--o| SENSITIVE_RECORDS : "has (vault)"
-  CONSENTS ||--o{ SENSITIVE_RECORDS : "authorises"
-  VERIFICATION_REQUESTS ||--o| CARD_FILES : "uploads (deleted after decision)"

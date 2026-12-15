@@ -19,7 +19,7 @@ def ylist(path):
     return out
 vocab = {n for v in ylist(os.path.join(root, 'docs/elements.yaml')).values() for n in v}
 tactics = {n for v in ylist(os.path.join(root, 'docs/traceability/tactics.yaml')).values() for n in v}
-diagrams = ''.join(open(f).read() for f in glob.glob(os.path.join(root, 'docs/diagrams/*.mmd')))
+diagrams = ''.join(open(f).read() for pat in ('*.mmd', '*.py') for f in glob.glob(os.path.join(root, 'docs/diagrams', pat)))  # Mermaid sources and the fixed-layout figure sources
 adr_files = {re.match(r'(adr-\d{3})', os.path.basename(f)).group(1).upper() for f in glob.glob(os.path.join(root, 'docs/adr/adr-*.md'))}
 rows = list(csv.DictReader(open(os.path.join(root, 'docs/traceability/traceability.csv'))))
 errors = []; seen_tests = set(); traced_adrs = set()

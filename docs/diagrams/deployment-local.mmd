@@ -1,25 +1,24 @@
-%% Figure 7. Deployment view: local development and M3 demo (docker compose up)
+%% Figure 7. Deployment view: local development and the M3 demo, started with docker compose up
+%% Same notation as Figure 6: «device» and «execution environment» nodes, «artifact» inside, lines labelled with the protocol.
 flowchart LR
-  subgraph laptop["Developer laptop: docker compose"]
-    webd["<b>Web App</b><br/>Vite dev server :5173"]
-    apid["<b>Daleelna API</b><br/>node:22 container :8080"]
-    mongod[("<b>Main Database</b> + <b>Sensitive Store</b><br/>mongo:8 replica set rs0 :27017")]
-    emu["<b>Firebase Authentication</b><br/>Auth emulator :9099"]
-    mailpit["Mail catcher (Mailpit) :8025<br/>stands in for <b>Brevo Email API</b>"]
+  subgraph laptop["«device» Developer laptop"]
+    subgraph b["«execution environment» Web browser"]
+      w1["«artifact»<br/><b>Web App</b><br/>(served by Vite dev server :5173)"]
+    end
+    subgraph docker["«execution environment» Docker Engine (docker compose)"]
+      c1["«artifact»<br/><b>Daleelna API</b><br/>node:22 container :8080"]
+      c2[("«artifact»<br/><b>Main Database</b> + <b>Sensitive Store</b><br/>mongo:8 container, replica set rs0 :27017")]
+      c3["«artifact»<br/>Firebase Auth emulator :9099<br/>(stands in for <b>Firebase Authentication</b>)"]
+      c4["«artifact»<br/>Mailpit :8025<br/>(stands in for <b>Brevo Email API</b>)"]
+    end
   end
-  webd -->|"HTTP REST /v1"| apid
-  webd -->|"HTTP sign-in"| emu
-  apid -->|"MongoDB wire"| mongod
-  apid -->|"verify tokens"| emu
-  apid -->|"HTTP, same adapter interface"| mailpit
-  subgraph legend["Legend"]
-    direction LR
-    lc["Container we build"]:::container
-    le["Stand-in for an external system"]:::external
-  end
-  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
-  classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
-  class webd,apid,mongod container
-  class emu,mailpit external
-  style laptop fill:none,stroke:#666,stroke-dasharray:6 4
-  style legend fill:#fafafa,stroke:#cccccc
+  w1 ---|"HTTP, REST /v1"| c1
+  w1 ---|"HTTP (sign-in)"| c3
+  c1 ---|"MongoDB wire protocol"| c2
+  c1 ---|"HTTP (verify tokens)"| c3
+  c1 ---|"HTTP, same mail adapter"| c4
+  classDef art fill:#f3efe6,stroke:#8a7f6a,color:#222
+  class w1,c1,c2,c3,c4 art
+  style laptop fill:#e6f4ef,stroke:#4e8f78
+  style b fill:#f4fbf8,stroke:#4e8f78
+  style docker fill:#f4fbf8,stroke:#4e8f78

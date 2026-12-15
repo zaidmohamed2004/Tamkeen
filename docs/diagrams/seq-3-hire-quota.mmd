@@ -1,43 +1,27 @@
-%% Figure 5. Dynamic view SD-3: a hire is recorded, the member confirms it, then the quota updates (FR-08, FR-15, QAS-4, QAS-8)
+%% Figure 5. Dynamic view SD-3a: Company HR records a hire; it is not counted yet (FR-08, QAS-4)
 sequenceDiagram
   autonumber
   actor H as Company HR
-  actor M as Member
   participant W as Web App
   participant G as Daleelna API: Auth Guard, Access Policy
   participant A as Applications Module
   participant B as Event Bus
   participant Q as Quota Module
-  participant C as Consent Module
   participant N as Notifications Module
   participant D as Main Database
   participant E as Brevo Email API
-  Note over H,E: Legend: solid arrow = call or event, dashed arrow = reply, alt = branches
   H->>W: Marks Salma as "Hired"
   W->>G: PATCH /v1/applications/{id}/status {status: hired}
   alt HR's companyId differs from the job's companyId
-    G-->>W: 403 problem+json (type .../forbidden-tenant), Audit Module writes CROSS_TENANT_BLOCKED to the company security log
+    G->>D: Audit Module writes CROSS_TENANT_BLOCKED to that company's security log
+    G-->>W: 403 problem+json (forbidden-tenant)
   else same company
     G->>A: changeStatus(id, hired)
-    A->>D: transaction: status hired, hire state RECORDED_NOT_COUNTED + outbox events employee.hired, application.status_changed
-    A-->>W: 200 OK, "recorded, not counted yet"
+    A->>D: one transaction: status hired, hireState RECORDED_NOT_COUNTED, outbox rows employee.hired + application.status_changed
+    A-->>W: 200 OK "recorded, not counted yet"
     A->>B: publish employee.hired (after commit)
-    B->>Q: employee.hired(companyId, uid)
-    Q->>D: pending hire saved, not counted (gap stays 4)
-    B->>N: application.status_changed
+    B->>Q: employee.hired(companyId, memberUid)
+    Q->>D: save the hire as pending, not counted (gap stays 4)
+    B->>N: application.status_changed, employee.hired
     N->>E: POST /v3/smtp/email "Please confirm you started work"
-    M->>W: My applications: "I started work on 1 Dec"
-    W->>G: POST /v1/applications/{id}/confirm-start
-    G->>A: confirmStart(id) (only the member who applied may call it)
-    A->>D: transaction: hire state CONFIRMED + outbox event hire.confirmed
-    A->>B: publish hire.confirmed (after commit)
-    B->>Q: hire.confirmed(companyId, uid, startDate)
-    Q->>C: isVerifiedPwd(uid)
-    alt card verified
-      C-->>Q: true (boolean only, no disability details)
-      Q->>D: count the hire with the rule version in force, save snapshot (required 6, verified 3, gap 3)
-    else card not verified
-      C-->>Q: false
-      Q->>D: hire kept, marked "not counted: disability card not verified"
-    end
   end

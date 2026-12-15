@@ -1,0 +1,14 @@
+%% Figure 9b. Data view, part 2: hires, the quota and the Sensitive Store
+%% Legend: crow's foot notation: || exactly one, o| zero or one, o{ zero or more. Entities in the Sensitive Store: CONSENTS, SENSITIVE_RECORDS, CARD_FILES.
+erDiagram
+  direction LR
+  APPLICATIONS ||--o| EMPLOYMENTS : "counts after the member confirms"
+  COMPANIES ||--o{ EMPLOYMENTS : employs
+  COMPANIES ||--o{ QUOTA_SNAPSHOTS : "monthly result"
+  QUOTA_RULES ||--o{ QUOTA_SNAPSHOTS : "computed with"
+  QUOTA_SNAPSHOTS ||--o{ COMPLIANCE_REPORTS : "exported as"
+  USERS ||--o{ VERIFICATION_REQUESTS : submits
+  VERIFICATION_REQUESTS ||--o| CARD_FILES : "scan, deleted after decision"
+  USERS ||--o{ CONSENTS : gives
+  USERS ||--o| SENSITIVE_RECORDS : "has (vault)"
+  CONSENTS ||--o{ SENSITIVE_RECORDS : authorises
