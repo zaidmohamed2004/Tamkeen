@@ -3,3 +3,4 @@ app/web/dist/
 e2e-results/
 evidence-results/
 node_modules/
+__pycache__/
