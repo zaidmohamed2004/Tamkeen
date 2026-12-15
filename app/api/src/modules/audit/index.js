@@ -1,5 +1,5 @@
 // Audit Module. Owns: audit_log. Append-only trail of every event and denial,
-// and the per-company security log that Company HR can read (FR-20).
+// and the per-company security log that Company HR can read (FR-08).
 import { Router } from 'express';
 import { newId, now } from '../../shared/ids.js';
 

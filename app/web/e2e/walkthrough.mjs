@@ -83,7 +83,7 @@ await h.getByLabel('This is a real job at our company.').check();
 await h.getByLabel('We will never ask applicants for money.').check();
 await h.getByRole('button', { name: 'Post job' }).click();
 const caught = await h.getByRole('alert').innerText();
-results.flows.push({ useCase: 'UC-2 HR posts a job, fee text caught (FR-05, FR-18)', ok: caught.includes('500 EGP training fee'), message: caught.replace(/\n/g, ' ') });
+results.flows.push({ useCase: 'UC-2 HR posts a job, fee text caught (FR-05, FR-14)', ok: caught.includes('500 EGP training fee'), message: caught.replace(/\n/g, ' ') });
 await h.screenshot({ path: `${OUT}/10b-fee-text-caught.png`, fullPage: true });
 
 // Member confirms; HR dashboard updates.
@@ -92,7 +92,7 @@ await p.getByText('This job counts').waitFor();
 await p.screenshot({ path: `${OUT}/08b-hire-confirmed.png`, fullPage: true });
 await nav(h, 'Quota dashboard'); await h.getByText('verified hires').waitFor(); await h.waitForTimeout(500);
 const gapAfter = await h.locator('.num').nth(3).innerText();
-results.flows.push({ useCase: 'UC-3 hire recorded, confirmed by member, quota updates (FR-08, FR-17)', ok: gapBefore === '4' && gapRecorded === '4' && gapAfter === '3', gapBefore, gapRecorded, gapAfter });
+results.flows.push({ useCase: 'UC-3 hire recorded, confirmed by member, quota updates (FR-08, FR-15)', ok: gapBefore === '4' && gapRecorded === '4' && gapAfter === '3', gapBefore, gapRecorded, gapAfter });
 await h.screenshot({ path: `${OUT}/09b-dashboard-after-confirm.png`, fullPage: true });
 
 // Verifier: screen 11.
@@ -102,7 +102,7 @@ await v.getByRole('button', { name: 'Laila Mahmoud' }).click();
 await v.getByText('Laila Mostafa').waitFor();
 const approveDisabled = await v.getByRole('button', { name: 'Approve' }).isDisabled();
 await check(v, '11 Card verification');
-results.flows.push({ useCase: 'UC-4 failed card check needs a second reviewer (FR-09, FR-19)', ok: approveDisabled, approveDisabled });
+results.flows.push({ useCase: 'UC-4 failed card check needs a second reviewer (FR-09)', ok: approveDisabled, approveDisabled });
 
 // T-UX-02: low vision at 200% text and high contrast, through the apply flow.
 const lv = await newPage({ language: 'en', textSize: 200, theme: 'high-contrast', reduceMotion: false });

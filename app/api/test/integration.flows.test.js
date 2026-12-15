@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startApi, DEMO } from './helpers.js';
 import { validate, validateEvent } from './contract.js';
 import { JOBS } from '../src/seed.js';
+import { importReport, importLog } from '../tools/auditor-tool.js';
 
 let api; const events = [];
 const NILE = DEMO.companies.nile, DELTA = DEMO.companies.delta;
@@ -48,7 +49,7 @@ test('T-SEC-04: 20 cross-company requests are denied, return nothing and are log
   assert.equal(own.status, 200);
 });
 
-test('T-SEC-04 (scam part): 10 job posts with fee text or a missing confirmation get 422 and are logged', async () => {
+test('FR-14 job safety (extension of QAS-4): 10 job posts with fee text or a missing confirmation get 422 and are logged', async () => {
   const base = { title: 'Accounts Payable Assistant', city: 'Nasr City', remote: false, accommodations: ['flexible_hours'], interviewFormats: ['written'], confirmations: { realJob: true, neverAskForMoney: true } };
   const bad = ['500 EGP training fee', 'registration fee required', 'pay to apply today', 'security deposit of 1000 EGP', 'WhatsApp us and transfer by Vodafone Cash', 'رسوم تدريب 300 جنيه', 'application fee', 'processing fee 200 LE', 'fee of 250 EGP'];
   for (const text of bad) {
@@ -82,7 +83,7 @@ test('T-SEC-03: company-facing responses match the OpenAPI schemas and carry no 
   for (const word of ['disability', 'ISC-', 'cardNumber', 'statusCipher', 'diagnosis']) assert.ok(!all.includes(word), word);
 });
 
-test('FR-17 + T-INT-08: hire is recorded, then counted only after the member confirms', async () => {
+test('FR-15 + T-INT-08: hire is recorded, then counted only after the member confirms', async () => {
   const before = (await api.call(DEMO.hr, 'GET', `/companies/${NILE}/quota`)).body;
   assert.deepEqual([before.required, before.current, before.gap], [6, 2, 4]);
   const { body: apps } = await api.call(DEMO.member, 'GET', '/applications');
@@ -107,7 +108,7 @@ test('T-INT-08: 12 reports (3 companies x 4 months, rule change in month 3) are 
   assert.equal(rule.status, 201);
   const { createHash } = await import('node:crypto');
   const { canonical } = await import('../src/modules/quota/index.js');
-  let n = 0;
+  let n = 0; const good = [];
   for (const [cid, email] of [[NILE, DEMO.hr], [DELTA, DEMO.otherHr], [DEMO.companies.cairo, DEMO.admin]]) {
     for (const m of ['2026-12', '2027-01', '2027-02', '2027-03']) {
       const r = await api.call(email, 'GET', `/companies/${cid}/quota/report?month=${m}`);
@@ -119,10 +120,33 @@ test('T-INT-08: 12 reports (3 companies x 4 months, rule change in month 3) are 
       const { sha256, ...rest } = r.body;
       assert.equal(createHash('sha256').update(canonical(rest)).digest('hex'), sha256);
       assert.ok(r.body.hires.every((h) => h.counts === (h.reason === 'counts')), 'unconfirmed hires never counted');
+      good.push(r.body);
       n++;
     }
   }
   assert.equal(n, 12);
+
+  // QAS-8 response: the auditor's tool accepts 100% of the real reports ...
+  for (const r of good) assert.deepEqual(importReport(r, 'daleelna'), { accepted: true, reason: null });
+  // ... and rejects 100% of edited or broken ones, and logs each rejection.
+  const nile = good.find((r) => r.companyId === NILE && r.hires.length > 0);
+  const copy = () => structuredClone(nile);
+  const broken = {
+    'number changed, checksum left as is': (() => { const r = copy(); r.gap = Math.max(0, r.gap - 1); return r; })(),
+    'required field missing': (() => { const r = copy(); delete r.ruleVersion; return r; })(),
+    'extra disability field added': (() => { const r = copy(); r.hires[0].disabilityType = 'visual'; return r; })(),
+    'wrong checksum': (() => { const r = copy(); r.sha256 = '0'.repeat(64); return r; })(),
+    'unconfirmed hire counted, checksum recomputed': (() => {
+      const r = copy(); const h = r.hires.find((x) => !x.counts); h.counts = true; r.verifiedHires += 1; r.gap = Math.max(0, r.required - r.verifiedHires);
+      const { sha256, ...rest } = r; r.sha256 = createHash('sha256').update(canonical(rest)).digest('hex'); return r;
+    })(),
+  };
+  const before = importLog.filter((e) => !e.accepted).length;
+  for (const [name, r] of Object.entries(broken)) {
+    const res = importReport(r, name);
+    assert.equal(res.accepted, false, name);
+  }
+  assert.equal(importLog.filter((e) => !e.accepted).length - before, 5, 'every rejection is logged');
 });
 
 test('T-MOD-07: a new rule version changes the result with no code change; past months keep v1', async () => {
@@ -132,7 +156,7 @@ test('T-MOD-07: a new rule version changes the result with no code change; past 
   assert.equal(mar.required, 8); // 6% of 120 = 7.2, rounded up
 });
 
-test('FR-19: a failed card check cannot be approved by one verifier; a second, different verifier can', async () => {
+test('FR-09: a failed card check cannot be approved by one verifier; a second, different verifier can', async () => {
   const list = await api.call(DEMO.verifier, 'GET', '/verification-requests');
   const r = list.body.find((x) => x.memberName === 'Laila Mahmoud');
   assert.ok(r.checks.some((c) => !c.passed));

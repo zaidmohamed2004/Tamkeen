@@ -1,5 +1,5 @@
 // Verification Module. Owns: verification_requests.
-// Card checks (name matches profile, card still valid), second reviewer when a check fails (FR-09, FR-19).
+// Card checks (name matches profile, card still valid), second reviewer when a check fails (FR-09).
 import { Router } from 'express';
 import { check, problems } from '../../shared/problem.js';
 import { newId, now } from '../../shared/ids.js';
