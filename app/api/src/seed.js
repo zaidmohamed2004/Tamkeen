@@ -94,7 +94,7 @@ const posts = [
   { _id: 'p3', authorUid: 'u_karim', authorName: 'Karim Saad', authorHeadline: 'Accessibility lead at CairoSoft', authorRole: 'member', companyId: null, text: 'Free NVDA tips session on Thursday for anyone preparing for interviews.', createdAt: '2026-12-12T15:00:00Z' },
 ];
 
-export async function seed({ store, vault, vaultKey, onlyIfEmpty = false, log = () => {} }) {
+export async function seed({ store, vault, vaultKey, onlyIfEmpty = false, loadUsers = Number(process.env.SEED_LOAD_USERS || 0), log = () => {} }) {
   if (onlyIfEmpty && (await store.collection('users').countDocuments({})) > 0) return false;
   await store.collection('users').insertMany(users);
   await store.collection('profiles').insertMany(profiles);
@@ -115,6 +115,12 @@ export async function seed({ store, vault, vaultKey, onlyIfEmpty = false, log = 
   }
   await consent.giveConsent('u_laila', 'pwd_verification');
   await consent.storeCard('u_laila', 'vr_laila', { nameOnCard: 'Laila Mostafa', cardNumber: 'ISC-11873-02', validUntil: '2025-08-31', fileBase64: '' });
-  log('info', `seeded ${users.length} users, ${jobs.length} jobs (synthetic data only)`);
+  // Extra members for the k6 load test (QAS-6): one account per virtual user, so the per-user rate limit is realistic.
+  if (loadUsers) {
+    const extra = Array.from({ length: loadUsers }, (_, i) => ({ _id: `u_load${i}`, email: `load${i}@daleelna.example`, name: `Load User ${i}`, role: 'member', preferences: pref() }));
+    await store.collection('users').insertMany(extra);
+    await store.collection('profiles').insertMany(extra.map((u, i) => ({ _id: u._id, headline: 'Load test', city: CITIES[i % CITIES.length], skills: ['arabic', 'english'], workNeeds: [ACC[i % ACC.length]], experience: [] })));
+  }
+  log('info', `seeded ${users.length + loadUsers} users, ${jobs.length} jobs (synthetic data only)`);
   return true;
 }

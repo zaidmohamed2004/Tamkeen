@@ -1,0 +1,105 @@
+name: prototype
+on:
+  push:
+    paths: ['app/**', 'docker-compose.yml', 'docs/api/**', '.github/workflows/prototype.yml']
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: unit, integration and conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: app/api
+      - name: Architecture conformance (dependency-cruiser)
+        run: npm run conformance
+        working-directory: app/api
+      - name: Tests on the in-memory store
+        run: npm test
+        working-directory: app/api
+      - name: Start MongoDB 8 as a single-node replica set
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }" && break; sleep 2; done
+      - name: Same tests on real MongoDB
+        run: npm test
+        working-directory: app/api
+        env:
+          TEST_MONGO_URL: mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+
+  evidence:
+    name: quality attribute evidence (k6 and fault injection)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: app/api
+      - name: Start MongoDB 8 as a single-node replica set
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }" && break; sleep 2; done
+      - name: Machine used for the measurements
+        run: echo "$(nproc) CPUs, $(free -g | awk '/Mem/{print $2}') GB RAM, $(node -v)"
+      - name: T-AV-05 fault injection (20 kills mid-submit)
+        working-directory: app/api
+        env:
+          MONGO_URL: mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+          OUT: ../../evidence-results/fault-injection.json
+        run: mkdir -p ../../evidence-results && node evidence/fault-injection.mjs
+      - name: Start the API for the load test
+        working-directory: app/api
+        env:
+          MONGO_URL: mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+          MAIN_DB: load_main
+          VAULT_DB: load_vault
+          SEED_LOAD_USERS: "100"
+        run: |
+          nohup node src/server.js > ../../evidence-results/api-load.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/v1/health && break; sleep 1; done
+      - uses: grafana/setup-k6-action@v1
+      - name: T-PERF-06 k6 load test (100 users, 5 minutes)
+        run: k6 run --summary-export evidence-results/k6-summary.json app/api/evidence/k6-search.js
+      - name: Results
+        if: always()
+        run: |
+          echo "## Fault injection" >> $GITHUB_STEP_SUMMARY
+          node -e "const r=require('./evidence-results/fault-injection.json');console.log('\`\`\`\n'+JSON.stringify(r.summary,null,1)+'\n\`\`\`')" >> $GITHUB_STEP_SUMMARY || true
+          echo "## k6" >> $GITHUB_STEP_SUMMARY
+          node -e "const m=require('./evidence-results/k6-summary.json').metrics;const d=m.http_req_duration;console.log('\`\`\`\nrequests '+m.http_reqs.count+', rps '+m.http_reqs.rate.toFixed(1)+', failed '+m.http_req_failed.value+'\np50 '+d.med.toFixed(1)+' ms, p90 '+d['p(90)'].toFixed(1)+' ms, p95 '+d['p(95)'].toFixed(1)+' ms, p99 '+d['p(99)'].toFixed(1)+' ms, max '+d.max.toFixed(1)+' ms\n\`\`\`')" >> $GITHUB_STEP_SUMMARY || true
+          cat $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-results, path: evidence-results }
+
+  compose:
+    name: docker compose up and browser walkthrough
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: docker compose up (the single documented command)
+        run: docker compose up --build -d --wait
+      - name: Smoke check
+        run: |
+          curl -sf http://localhost:8080/v1/health
+          curl -sf http://localhost:5173/ > /dev/null
+      - name: Browser walkthrough (T-A11Y-01, T-UX-02, 4 use cases)
+        working-directory: app/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node e2e/walkthrough.mjs ../../e2e-results
+      - name: Emails reached Mailpit
+        run: curl -s http://localhost:8025/api/v1/messages | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const m=JSON.parse(s);console.log('emails in Mailpit:',m.total);m.messages.slice(0,5).forEach(x=>console.log('-',x.Subject))})"
+      - name: Logs
+        if: always()
+        run: docker compose logs api | tail -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-results, path: e2e-results }

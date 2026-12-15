@@ -1,0 +1,52 @@
+# One command runs the whole prototype: docker compose up --build
+# Web App http://localhost:5173 · Daleelna API http://localhost:8080/v1/health · Mailpit (emails) http://localhost:8025
+# Local stand-ins (same adapter interfaces as production): MongoDB container for Atlas, dev tokens for
+# Firebase Authentication (ADR-011), Mailpit for the Brevo Email API. Synthetic data only.
+services:
+  mongo:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    healthcheck:
+      # Starts the single-node replica set the first time, so transactions work like on Atlas.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
+      interval: 3s
+      timeout: 10s
+      retries: 30
+    volumes: ["mongo-data:/data/db"]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+
+  api:
+    build: ./app/api
+    depends_on:
+      mongo: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    environment:
+      PORT: "8080"
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      MAIN_DB: daleelna
+      VAULT_DB: daleelna_vault
+      VAULT_KEY: 6c6f63616c2d64656d6f2d6b65792d6e6f742d666f722d70726f64756374696f
+      AUTH_MODE: dev
+      MAIL_MODE: mailpit
+      MAILPIT_URL: http://mailpit:8025
+      CORS_ORIGIN: http://localhost:5173
+    ports: ["8080:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/v1/health"]
+      interval: 3s
+      retries: 30
+
+  web:
+    build:
+      context: ./app/web
+      args: { VITE_API_URL: "http://localhost:8080/v1" }
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["5173:80"]
+
+volumes:
+  mongo-data:
