@@ -1,5 +1,5 @@
 {
-  "name": "tamkeen-docs-tools",
+  "name": "daleelna-docs-tools",
   "private": true,
   "description": "Checks for the M2 architecture sources. Run from the repository root.",
   "scripts": {
