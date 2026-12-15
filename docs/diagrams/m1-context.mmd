@@ -1,23 +1,28 @@
-%% M1 (Daleelna copy) Figure 1. C4 Level 1: system context of Daleelna Careers
+%% M1 (updated copy) Figure 1. C4 Level 1: system context of Daleelna Careers
+%% Legend (printed under the figure): dark blue = person, blue = the system we build, grey = external system;
+%% solid arrow = interaction, label = purpose (protocol); dashed arrow = background or offline use
+%%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 18, "padding": 6}}}%%
 flowchart LR
-  member["<b>Member</b><br/>[Person]<br/>job seeker with a visual, hearing,<br/>mobility or cognitive disability"]
+  member["<b>Member</b><br/>[Person]<br/>job seeker with a<br/>disability"]
   hr["<b>Company HR</b><br/>[Person]"]
   verifier["<b>Verifier</b><br/>[Person]"]
   admin["<b>Platform Admin</b><br/>[Person, background]"]
   sys["<b>Daleelna Careers</b><br/>[Software system]<br/>Professional network and<br/>5% quota compliance platform"]
   idp["<b>Firebase Authentication</b><br/>[External system]<br/>identity provider"]
   mail["<b>Brevo Email API</b><br/>[External system]"]
-  aud["<b>Auditor Tools</b><br/>[External system]<br/>read the compliance report"]
-  member -->|"profile, network, jobs, applies,<br/>confirms hire - HTTPS"| sys
-  hr -->|"posts jobs, records hires,<br/>tracks quota - HTTPS"| sys
-  verifier -->|"checks disability cards<br/>and companies - HTTPS"| sys
-  admin -.->|"roles, quota rules,<br/>reports - HTTPS"| sys
-  sys -->|"verifies ID tokens<br/>HTTPS"| idp
-  sys -->|"sends status emails<br/>HTTPS"| mail
-  aud -.->|"reads exported report<br/>JSON + SHA-256"| sys
+  aud["<b>Auditor Tools</b><br/>[External system]"]
+  mon["<b>Uptime Monitor</b><br/>[External system]"]
+  member -->|"network, jobs, applies,<br/>confirms hire (HTTPS)"| sys
+  hr -->|"posts jobs, records hires,<br/>tracks quota (HTTPS)"| sys
+  verifier -->|"checks cards<br/>(HTTPS)"| sys
+  admin -.->|"roles, quota rules<br/>(HTTPS)"| sys
+  sys -->|"verifies ID tokens<br/>(HTTPS)"| idp
+  sys -->|"sends status emails<br/>(HTTPS)"| mail
+  sys -.->|"monthly report file read<br/>by the tool (JSON + SHA-256)"| aud
+  mon -->|"checks /health<br/>every 5 min (HTTPS)"| sys
   classDef person fill:#08427b,stroke:#052e56,color:#ffffff
   classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
   classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
   class member,hr,verifier,admin person
   class sys system
-  class idp,mail,aud external
+  class idp,mail,aud,mon external

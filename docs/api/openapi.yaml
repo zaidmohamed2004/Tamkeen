@@ -195,7 +195,7 @@ paths:
     get:
       tags: [Network]
       operationId: getFeed
-      summary: Home feed with posts and matching jobs (FR-15)
+      summary: Home feed with posts and matching jobs (FR-13)
       description: Network Module. Role member. Posts from connections and followed companies, plus up to 3 jobs from the Matching Module with a match %.
       parameters:
         - name: cursor
@@ -216,7 +216,7 @@ paths:
     post:
       tags: [Network]
       operationId: createPost
-      summary: Write a post (FR-15)
+      summary: Write a post (FR-13)
       description: Network Module. Role member or hr. Plain text, the same fee text check as jobs runs on posts from companies.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -245,7 +245,7 @@ paths:
     get:
       tags: [Network]
       operationId: listConnections
-      summary: Invitations, connections and mentors (FR-16)
+      summary: Invitations, connections and mentors (FR-13)
       description: Network Module. Role member. Own connections only.
       responses:
         '200':
@@ -261,7 +261,7 @@ paths:
     post:
       tags: [Network]
       operationId: inviteConnection
-      summary: Invite someone to connect, or ask them to be a mentor (FR-16)
+      summary: Invite someone to connect, or ask them to be a mentor (FR-13)
       description: Network Module. Role member. Rate limited to stop spam invitations.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -290,7 +290,7 @@ paths:
     put:
       tags: [Network]
       operationId: answerInvitation
-      summary: Accept or ignore an invitation (FR-16)
+      summary: Accept or ignore an invitation (FR-13)
       description: Network Module. Only the invited member.
       parameters:
         - $ref: '#/components/parameters/ConnectionId'
@@ -385,7 +385,7 @@ paths:
     post:
       tags: [Jobs]
       operationId: createJob
-      summary: Post a job with the support offered (FR-05, FR-18)
+      summary: Post a job with the support offered (FR-05)
       description: |
         Jobs Module. Role hr of a verified company. The Access Policy sets companyId from the caller, never from the body.
         Scam checks (ADR-010): both confirmations must be true, and the text is scanned for fee or payment wording
@@ -440,7 +440,7 @@ paths:
     post:
       tags: [Jobs]
       operationId: reportJob
-      summary: Report a job as a possible scam (FR-18)
+      summary: Report a job as a possible scam (FR-14)
       description: Jobs Module. Any signed-in member, once per job. Publishes job.reported; after 3 reports from different members the job is hidden until a verifier reviews it.
       parameters:
         - $ref: '#/components/parameters/JobId'
@@ -572,7 +572,7 @@ paths:
     post:
       tags: [Applications]
       operationId: confirmStart
-      summary: Member confirms she started work, so the hire can count (FR-17)
+      summary: Member confirms she started work, so the hire can count (FR-15)
       description: Applications Module. Only the member who applied, only when the status is hired. Moves hireState to CONFIRMED and publishes hire.confirmed; the Quota Module then counts the hire if the member is verified. Confirming also records her consent that this hire is counted (purpose quota_counting).
       parameters:
         - $ref: '#/components/parameters/ApplicationId'
@@ -623,7 +623,7 @@ paths:
     get:
       tags: [Quota]
       operationId: listQuotaHires
-      summary: Applicants and hires with whether each one counts (FR-08, FR-17)
+      summary: Applicants and hires with whether each one counts (FR-08, FR-15)
       description: Quota Module. Role hr of that company or admin. Each row says counts, not confirmed by the employee, or card not verified. No disability type, card number or file.
       parameters:
         - $ref: '#/components/parameters/CompanyId'
@@ -676,7 +676,7 @@ paths:
     get:
       tags: [Security]
       operationId: getSecurityLog
-      summary: Security log for one company (FR-20)
+      summary: Security log for one company (FR-08)
       description: Audit Module. Role hr of that company. Shows blocked cross-company attempts, new-device sign-ins and failed sign-ins for the company's HR accounts. Read-only.
       parameters:
         - $ref: '#/components/parameters/CompanyId'
@@ -814,7 +814,7 @@ paths:
     put:
       tags: [Verification]
       operationId: decideVerification
-      summary: Verifier approves or rejects; the uploaded file is deleted after the decision (FR-09, FR-19)
+      summary: Verifier approves or rejects; the uploaded file is deleted after the decision (FR-09)
       description: |
         Verification Module. Role verifier. The name match and still-valid checks run first. If any check fails,
         approved is refused with 409 until a second verifier (not the first one) also decides. Records the result
@@ -848,7 +848,7 @@ paths:
     post:
       tags: [Verification]
       operationId: askSecondReviewer
-      summary: Ask a second reviewer when a check failed (FR-19)
+      summary: Ask a second reviewer when a check failed (FR-09)
       description: Verification Module. Role verifier. Moves the request to needs_second_review and notifies the other verifiers; the first reviewer cannot be the second.
       parameters:
         - $ref: '#/components/parameters/RequestId'
