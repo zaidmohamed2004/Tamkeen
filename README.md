@@ -1,10 +1,12 @@
-# Tamkeen
+# Daleelna Careers
 
-Tamkeen is our project for CSE4203 Principles of Software Architecture at AASTMT (Fall 2026). It's a job platform for people with disabilities in Egypt, with a quota dashboard for companies that have to meet the 5% hiring rule in Law 10/2018.
+Daleelna ("our guide" in Arabic) is a professional network and job platform for people with disabilities, with a 5% quota tracker for companies. Under Article 22 of Law 10/2018, any company with 20 or more employees has to give at least 5% of its jobs to persons with disabilities. Most companies have no easy way to track that, and job seekers with disabilities rarely find sites that work with a screen reader. We're trying to fix both sides.
 
-Team Success Enablers, supervised by Dr. Nada Mahmoud Hassan and Eng. Mohamed Fareh.
+This is our team project for **CSE4203 Principles of Software Architecture** at AASTMT (CCIT), Fall 2026.
 
-| Member | Student ID |
+**Team Success Enablers**
+
+| Name | ID |
 |---|---|
 | Layal Ahmed Moussa | 231006574 |
 | Mark Hany Elia | 231006804 |
@@ -12,112 +14,112 @@ Team Success Enablers, supervised by Dr. Nada Mahmoud Hassan and Eng. Mohamed Fa
 | Youssef Sameh Elbendary | 231006239 |
 | Zaid Mohamed Abdelrahman | 231006511 |
 
-## The idea
+Instructor: Dr. Nada Mahmoud Hassan. TA: Eng. Mohamed Fareh.
 
-By law, any company in Egypt with 20 or more employees has to give at least 5% of its jobs to persons with disabilities. A lot of companies get around it with "paper jobs", where someone is paid to stay home just so the number looks right. And on the other side, most job sites don't work properly with a screen reader, and plenty of them ask people for a diagnosis.
+> Heads up: the project started under the name Tamkeen, which is why the repo URL still says Tamkeen. Our original Milestone 1 PDF is kept in the root exactly as we submitted it on 23 October.
 
-So we're building something for both sides. Job seekers make a profile around their skills and what helps them work (a screen reader, step-free access, written instructions), and we never ask for a diagnosis. Companies post jobs and list the accommodations they offer, and Tamkeen matches the two. When a company hires a verified person through the platform, its dashboard updates. For example, a company with 120 employees needs 6, so if it has 2 the dashboard shows a gap of 4.
+## How it works
 
-The features themselves are simple. The interesting part (and the reason it works for this course) is the trade-offs: keeping the site secure without CAPTCHAs that block screen-reader users, protecting disability data under Law 151/2020, and staying reliable on free hosting that goes to sleep when nobody's using it.
+There are three roles, and each one gets its own menu:
 
-## Milestones
+- **Member**: builds a professional profile (experience, skills, what helps her work, never a diagnosis), has a home feed with posts and matching jobs, connects with people and mentors, searches jobs by the support offered, and applies. Her disability card is never shown to anyone, only a Verified badge, and only if she chooses to share it.
+- **Company HR**: posts jobs, sees applicants, and tracks the quota: employees, required, verified hires, gap and the rule version used. HR can download a compliance report and see a security log for their company.
+- **Verifier**: checks disability cards. If the name doesn't match or the card expired, one verifier can't approve alone and has to ask a second reviewer. The scan is deleted after the decision.
 
-| Milestone | What it is | Status |
-|---|---|---|
-| M1 | Proposal and architectural requirements | Submitted 23 Oct 2026 |
-| M2 | Software Architecture Document | Submitted 27 Nov 2026 |
-| M3 | Architectural prototype | In progress |
-| M4 | Architecture evaluation and final presentation | Coming up |
+Three things we care a lot about:
 
-The documents:
+1. **A hire counts only after the employee confirms it.** When HR marks someone as hired, it's "recorded, not counted". It only counts once the member confirms she actually started work. Fake hires were the second biggest risk in our OCTAVE assessment.
+2. **No scam jobs.** HR has to confirm the job is real and free to apply, we catch fee wording like "500 EGP training fee" before it goes live, and every job page has a "we never ask for money" warning and a report button.
+3. **Accessible first.** Text size, high contrast and Arabic are on the sign-in page itself, there's no CAPTCHA, and everything works with a keyboard and a screen reader.
 
-- [M1](docs/M1/successEnablers_tamkeen.pdf) (cleaned-up layout, same content as what we handed in)
-- [M2](docs/M2/successEnablers_tamkeen.pdf)
-- [M1 and M2 in one file](docs/successEnablers_tamkeen_M1_M2.pdf), if you want to read both together
-- The PDF in the root folder is M1 exactly as we submitted it on 23 October.
+Sample data in the demo: Salma Hassan (member), Mariam Adel (HR at Nile Logistics: 120 employees, 6 required, 2 verified, gap 4), Tamer Fathy (HR at Delta Textiles) and Heba Samir (verifier). When Salma confirms her new job, the Nile Logistics gap goes from 4 to 3.
+
+## Run it
+
+You need Docker. From the repo root:
+
+```bash
+docker compose up --build
+```
+
+Then open:
+
+- Web app: http://localhost:5173
+- API health: http://localhost:8080/v1/health
+- Emails the app sends (Mailpit): http://localhost:8025
+
+The first start takes a couple of minutes while the images build. Data is synthetic, so please don't type real personal data in.
+
+### Demo accounts
+
+There are no passwords in the local demo. Pick an account on the sign-in page or type its email (see ADR-011 for why).
+
+| Role | Email |
+|---|---|
+| Member | salma@daleelna.example |
+| Company HR, Nile Logistics | mariam@nilelogistics.example |
+| Company HR, Delta Textiles | tamer@deltatextiles.example |
+| Verifier | heba@daleelna.example |
+| Second verifier | nadia@daleelna.example |
+| Admin | admin@daleelna.example |
+
+A good path to try: sign in as Salma and apply to "Remote Customer Support Agent". Sign in as Mariam and mark her as hired, and see the gap stay at 4. Then go back to Salma, open My applications and confirm you started. Mariam's gap is now 3. Try signing in as Tamer and opening Nile Logistics' data: it gets blocked and shows up in Mariam's security log.
+
+### Without Docker
+
+```bash
+cd app/api && npm install && npm run dev      # API on :8080 with an in-memory database
+cd app/web && npm install && npm run dev      # web app on :5173
+```
+
+## Architecture in short
+
+Client-server with a **modular monolith** API. A React single-page app (Vercel in production) talks REST to one Node.js 22 + Express 5 API (Render). Inside the API, each business module owns its own collections in MongoDB Atlas. Disability data lives in a separate encrypted **Sensitive Store** (its own database and user), and only the Consent Module can open it. Sign-in is Firebase Authentication, and email goes through the Brevo HTTP API from an outbox.
+
+Every request passes the same pipeline: Rate Limiter, Auth Guard, Access Policy (deny by default, company scoping) and Idempotency Filter. Modules talk through an in-process event bus. For example, `hire.confirmed` is what makes the Quota Module count a hire.
+
+```mermaid
+flowchart LR
+  member[Member] --> web[Web App<br/>React SPA]
+  hr[Company HR] --> web
+  ver[Verifier] --> web
+  web -->|REST /v1| api[Daleelna API<br/>modular monolith]
+  api --> db[(Main Database)]
+  api -->|Consent Module only| vault[(Sensitive Store)]
+  api --> fb[Firebase Authentication]
+  api --> mail[Brevo Email API]
+```
+
+The full picture (C4 containers and components, sequence diagrams, deployment, data view) is in the M2 document and in `docs/diagrams/`.
+
+## Tests and evidence
+
+```bash
+cd app/api
+npm test               # unit + integration tests (in-memory store)
+npm run conformance    # architecture rules with dependency-cruiser
+```
+
+GitHub Actions (`.github/workflows/prototype.yml`) runs the same tests again on real MongoDB 8. It also runs the k6 load test (100 users for 5 minutes), the fault-injection run (the API is killed 20 times in the middle of a submit), and `docker compose up` followed by a browser walkthrough with axe-core. The results and how we read them are in the M3 document.
 
 ## What's where
 
-```
-.
-├── successEnablers_tamkeen.pdf          M1 as submitted
-├── diagrams/                            M1 diagram sources
-└── docs/
-    ├── M1/, M2/                         milestone PDFs
-    ├── successEnablers_tamkeen_M1_M2.pdf  both milestones in one file
-    ├── elements.yaml                    the names we use for every box in every diagram
-    ├── diagrams/                        M2 diagrams (Mermaid)
-    ├── adr/                             our 7 architecture decisions
-    ├── api/                             OpenAPI spec, event schemas and example events
-    ├── traceability/                    the QAS-to-design matrix and a script that checks it
-    └── tools/                           small helper scripts
-```
+| Path | What it is |
+|---|---|
+| `successEnablers_tamkeen.pdf` | Milestone 1 exactly as submitted on 23 October (kept as a record) |
+| `docs/M1/successEnablers_daleelna.pdf` | Milestone 1, updated copy for Daleelna Careers |
+| `docs/M2/successEnablers_daleelna.pdf` | Milestone 2, Software Architecture Document |
+| `docs/M3/successEnablers_daleelna.pdf` | Milestone 3, prototype report and evidence |
+| `docs/M3/Daleelna_5pct_Quota_Prototype.mp4` | Video walkthrough of the 11 screens |
+| `docs/M4/successEnablers_daleelna.pdf` | Milestone 4, ATAM-style evaluation |
+| `docs/successEnablers_daleelna_M1_M2.pdf` | Updated M1 and M2 in one file |
+| `app/api` | Daleelna API (modules, pipeline, tests, evidence scripts) |
+| `app/web` | Web app (11 screens, browser walkthrough) |
+| `docs/diagrams` | Mermaid sources for every diagram |
+| `docs/api` | OpenAPI 3.1, event schemas, compliance report schema |
+| `docs/adr` | Architecture decision records ADR-001 to ADR-013 |
+| `docs/traceability` | QAS to elements, tactics, ADRs and tests, plus the check script |
 
-## The architecture in short
+## Prototype video
 
-A React web app talks to one Node.js + Express API. The API is a modular monolith: one thing to deploy, but split into modules that each own their own MongoDB collections. Disability data lives in a separate, encrypted database, and only the Consent Module can open it. Here's the container view from M2:
-
-```mermaid
-%% Figure 1. C4 Level 2: containers of Tamkeen
-flowchart TB
-  seeker["<b>Job Seeker</b><br/>[Person]<br/>visual, hearing, mobility or<br/>cognitive disability"]
-  coach["<b>Job Coach</b><br/>[Person, optional]"]
-  hr["<b>Employer HR</b><br/>[Person]"]
-  verifier["<b>Verifier</b><br/>[Person, admin]"]
-  mobile["<b>Tamkeen Mobile App</b><br/>[External system]<br/>Flutter, other Tamkeen pillars"]
-  subgraph boundary["Tamkeen system boundary"]
-    web["<b>Web App</b><br/>[Container: React + Vite SPA]<br/>Arabic and English, RTL, easy-read mode,<br/>Draft Store in the browser"]
-    api["<b>Tamkeen API</b><br/>[Container: Node.js 22 LTS + Express 5]<br/>modular monolith, REST /v1"]
-    db[("<b>Main Database</b><br/>[Container: MongoDB 8, Atlas Free]<br/>database tamkeen")]
-    vault[("<b>Sensitive Store</b><br/>[Container: MongoDB 8, Atlas Free]<br/>database tamkeen_vault,<br/>AES-256-GCM encrypted fields")]
-  end
-  idp["<b>Firebase Authentication</b><br/>[External system]<br/>shared Tamkeen sign-in"]
-  mail["<b>Brevo Email API</b><br/>[External system]<br/>transactional email"]
-  mon["<b>Uptime Monitor</b><br/>[External system]<br/>free tier"]
-  seeker -->|"uses, HTTPS"| web
-  coach -.->|"helps, with permission, HTTPS"| web
-  hr -->|"posts jobs, tracks quota, HTTPS"| web
-  verifier -->|"verifies, HTTPS"| web
-  web -->|"signs in, HTTPS (Firebase SDK)"| idp
-  web -->|"REST/JSON over HTTPS<br/>Bearer ID token"| api
-  mobile -->|"REST/JSON over HTTPS<br/>Bearer ID token"| api
-  api -->|"verifies ID tokens, HTTPS"| idp
-  api -->|"reads/writes, MongoDB wire<br/>protocol over TLS"| db
-  api -->|"Consent Module only, separate<br/>DB user, TLS"| vault
-  api -->|"sends email, HTTPS POST<br/>/v3/smtp/email"| mail
-  mon -->|"GET /health every 5 min, HTTPS"| api
-  subgraph legend["Legend"]
-    direction LR
-    lp["Person"]:::person
-    lc["Container we build"]:::container
-    ld[("Data store we build")]:::container
-    le["External system"]:::external
-    ln["solid arrow = sync call, label = purpose + protocol<br/>dashed arrow = optional (Could priority)"]:::note
-  end
-  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
-  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
-  classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
-  classDef note fill:#ffffff,stroke:#bbbbbb,color:#333333
-  class seeker,coach,hr,verifier person
-  class web,api,db,vault container
-  class idp,mail,mon,mobile external
-  style boundary fill:none,stroke:#438dd5,stroke-dasharray:6 4
-  style legend fill:#fafafa,stroke:#cccccc
-```
-
-The reasoning behind each choice is in [docs/adr](docs/adr), and the full write-up is in the M2 PDF.
-
-## Running the checks
-
-We have a few checks for the docs: linting the API spec, validating the example events, and making sure every quality scenario traces to a design decision. GitHub runs them on every push to `docs/`. To run them yourself from the repo root:
-
-```
-npm install --prefix docs/tools
-docs/tools/node_modules/.bin/redocly lint docs/api/openapi.yaml --config redocly.yaml
-NODE_PATH=docs/tools/node_modules node docs/tools/validate-events.js
-python3 docs/traceability/check_traceability.py
-```
-
-## Tech stack
-
-MongoDB, Express, React and Node.js, with Firebase for sign-in (shared with the rest of the Tamkeen graduation project) and Brevo for email. Everything runs on free tiers: Vercel for the web app, Render for the API, MongoDB Atlas for the database.
+The video in `docs/M3/` walks through all 11 screens with the sample users: sign-in with the accessibility settings, the feed, profile, network, jobs, applying, the hire confirmation, the quota dashboard, posting a job with the fee text check, and card verification with the second reviewer.

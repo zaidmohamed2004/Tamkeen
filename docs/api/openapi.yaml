@@ -724,31 +724,56 @@ paths:
         '409':
           $ref: '#/components/responses/IdempotencyConflict'
   /verification-requests:
+    get:
+      tags: [Verification]
+      operationId: listVerificationQueue
+      summary: Verifier queue (pending and second review)
+      description: Verification Module. Role verifier.
+      responses:
+        '200':
+          description: Open requests, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VerificationRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags: [Verification]
       operationId: createVerificationRequest
-      summary: Upload an Integrated Services Card or company papers for review (FR-09)
-      description: Verification Module stores the file through the Consent Module in the Sensitive Store (GridFS, max 2 MB).
+      summary: Send a disability card for checking (FR-09)
+      description: Verification Module runs the name-match and still-valid checks; the Consent Module stores the card encrypted in the Sensitive Store (at most 2 MB, deleted after the decision, ADR-013). Needs a pwd_verification consent first.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
-          multipart/form-data:
+          application/json:
             schema:
               type: object
-              required: [kind, file, consentId]
+              required: [kind, consentId, nameOnCard, cardNumber, validUntil]
               properties:
                 kind:
                   type: string
-                  enum: [pwd, company]
+                  enum: [pwd]
                 consentId:
                   type: string
                   description: Consent that covers this upload.
-                file:
+                nameOnCard:
                   type: string
-                  contentMediaType: application/octet-stream
-                  description: PDF, JPEG or PNG, at most 2 MB.
+                cardNumber:
+                  type: string
+                validUntil:
+                  type: string
+                  format: date
+                fileBase64:
+                  type: string
+                  contentEncoding: base64
+                  description: Optional scan, PDF, JPEG or PNG, at most 2 MB after decoding.
       responses:
         '201':
           description: Request queued for a verifier.
@@ -764,6 +789,27 @@ paths:
           $ref: '#/components/responses/IdempotencyConflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+  /verification-requests/{requestId}:
+    get:
+      tags: [Verification]
+      operationId: getVerificationRequest
+      summary: Open one request with its checks and a view-only, watermarked copy of the card
+      description: Verification Module asks the Consent Module for a masked, watermarked view. Every view is written to the audit log.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: The request and the card view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /verification-requests/{requestId}/decision:
     put:
       tags: [Verification]

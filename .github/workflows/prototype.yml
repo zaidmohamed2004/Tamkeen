@@ -91,6 +91,8 @@ jobs:
           curl -sf http://localhost:5173/ > /dev/null
       - name: Browser walkthrough (T-A11Y-01, T-UX-02, 4 use cases)
         working-directory: app/web
+        env:
+          WEB_URL: http://localhost:5173
         run: |
           npm ci
           npx playwright install --with-deps chromium

@@ -35,24 +35,24 @@ flowchart TB
   mail["<b>Brevo Email API</b>"]
   web -->|"HTTPS REST /v1"| rl
   ag -->|"public keys, HTTPS"| idp
-  idf -->|"routes to"| net
-  idf -->|"routes to"| appl
-  idf -->|"routes to"| quota
-  jobs -->|"read-through"| cache
-  net -->|"jobs for the feed"| match
-  match -->|"calls"| prof
-  match -->|"calls"| jobs
-  appl -->|"calls"| jobs
-  appl -->|"shared needs subset"| prof
-  verif -->|"stores card, records result"| cons
-  quota -->|"isVerifiedPwd(uid): boolean"| cons
-  appl -->|"publishes events"| bus
-  bus -->|"hire.confirmed"| quota
+  idf -->|"REST /v1/feed, /posts, /connections"| net
+  idf -->|"REST /v1/applications"| appl
+  idf -->|"REST /v1/companies/{id}/quota"| quota
+  jobs -->|"SearchCache.get() / set()"| cache
+  net -->|"MatchingService.topMatches(uid, 3)"| match
+  match -->|"ProfilesService.getProfile(uid)"| prof
+  match -->|"JobsService.findOpen(filters)"| jobs
+  appl -->|"JobsService.getJob(id)"| jobs
+  appl -->|"ProfilesService.getSharedNeeds(uid, needs)"| prof
+  verif -->|"ConsentService.storeCard() / recordResult()"| cons
+  quota -->|"ConsentService.isVerifiedPwd(uid): boolean"| cons
+  appl -->|"EventBus.publish(event)"| bus
+  bus -->|"employee.hired, hire.confirmed"| quota
   bus -->|"all events"| notif
   bus -->|"all events"| audit
-  net -->|"Mongoose, TLS"| db
-  appl -->|"Mongoose, TLS"| db
-  quota -->|"Mongoose, TLS"| db
+  net -->|"MongoDB driver via Repository, TLS"| db
+  appl -->|"MongoDB driver via Repository, TLS"| db
+  quota -->|"MongoDB driver via Repository, TLS"| db
   cons -->|"separate DB user, TLS"| vault
   notif -->|"HTTPS api-key"| mail
   subgraph legend["Legend"]
@@ -60,7 +60,7 @@ flowchart TB
     lcomp["Component inside the API"]:::component
     lcont["Container"]:::container
     lext["External system"]:::external
-    ln["arrow = in-process call or event inside the API,<br/>or network call with protocol across the boundary.<br/>Routing and database arrows are drawn for three<br/>modules only; every module routes and stores the same way.<br/>Problem Handler catches errors from every component."]:::note
+    ln["Arrow label = the interface used:<br/>a service method or event inside the API,<br/>or a route or protocol across the boundary.<br/>Routing and database arrows are drawn<br/>for three modules only; the others work the same.<br/>Problem Handler catches errors from every component."]:::note
   end
   classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
   classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
