@@ -336,6 +336,12 @@ paths:
             maxLength: 100
         - name: city
           in: query
+          description: City name.
+          schema:
+            type: string
+        - name: companyId
+          in: query
+          description: Only jobs of one company (used by the HR dashboard).
           schema:
             type: string
         - name: remote
@@ -1258,6 +1264,15 @@ components:
             $ref: '#/components/schemas/WorkNeed'
         status:
           $ref: '#/components/schemas/ApplicationStatus'
+        hireState:
+          type: string
+          enum: [RECORDED_NOT_COUNTED, CONFIRMED]
+        verifiedBadge:
+          type: boolean
+          description: Present only when the member ticked "share that I am verified" for this application.
+        message:
+          type: string
+          description: Plain-language note, for example that a hire is recorded but not counted yet.
     StatusChange:
       type: object
       required: [status]
@@ -1410,7 +1425,7 @@ components:
           format: date-time
         kind:
           type: string
-          enum: [CROSS_TENANT_BLOCKED, NEW_DEVICE_SIGN_IN, FAILED_SIGN_IN, ROLE_CHANGED, REPORT_DOWNLOADED]
+          enum: [CROSS_TENANT_BLOCKED, NEW_DEVICE_SIGN_IN, FAILED_SIGN_IN, ROLE_CHANGED, REPORT_DOWNLOADED, JOB_FEE_TEXT_BLOCKED]
         actor:
           type: string
           description: Who did it, or "unknown" for blocked outside attempts.
