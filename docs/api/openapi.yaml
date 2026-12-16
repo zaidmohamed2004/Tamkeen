@@ -753,6 +753,74 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/IdempotencyConflict'
+  /admin/fee-phrases:
+    get:
+      tags: [Jobs]
+      operationId: listFeePhrases
+      summary: List fee phrases used in scam checks
+      description: Jobs Module. Role admin.
+      responses:
+        '200':
+          description: Current fee phrases.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeePhrase'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Jobs]
+      operationId: addFeePhrase
+      summary: Add a normalized fee phrase for scam checks (ADR-010)
+      description: Jobs Module. Role admin. Normalizes the phrase, refuses duplicates with 409, and logs the change.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePhraseInput'
+      responses:
+        '201':
+          description: Fee phrase added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePhrase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+  /admin/fee-phrases/{id}:
+    delete:
+      tags: [Jobs]
+      operationId: deleteFeePhrase
+      summary: Remove a fee phrase from scam checks
+      description: Jobs Module. Role admin. Deletes the phrase and logs the change.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Fee phrase deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /verification-requests:
     get:
       tags: [Verification]
@@ -1409,6 +1477,21 @@ components:
           format: date
         legalReference:
           type: string
+    FeePhrase:
+      type: object
+      required: [id, phrase]
+      properties:
+        id:
+          type: string
+        phrase:
+          type: string
+    FeePhraseInput:
+      type: object
+      required: [phrase]
+      properties:
+        phrase:
+          type: string
+          maxLength: 120
     QuotaRule:
       allOf:
         - $ref: '#/components/schemas/QuotaRuleInput'
