@@ -14,6 +14,7 @@ import Settings from './pages/Settings.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import PostJob from './pages/PostJob.jsx';
 import Verify from './pages/Verify.jsx';
+import QuotaRules from './pages/QuotaRules.jsx';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8080/v1';
 const DEFAULT_PREFS = { language: 'en', textSize: 100, theme: 'default', reduceMotion: false };
@@ -53,7 +54,7 @@ export default function App() {
   const t = T[prefs.language];
 
   const ctx = { api, me, prefs, setPrefs, go, announce: setStatus, t };
-  const pages = { home: Home, network: Network, jobs: Jobs, job: JobDetail, applications: Applications, profile: Profile, settings: Settings, dashboard: Dashboard, post: PostJob, verify: Verify };
+  const pages = { home: Home, network: Network, jobs: Jobs, job: JobDetail, applications: Applications, profile: Profile, settings: Settings, dashboard: Dashboard, post: PostJob, verify: Verify, quotaRules: QuotaRules };
   const Page = pages[page.name];
 
   return (

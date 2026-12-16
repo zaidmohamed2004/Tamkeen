@@ -26,6 +26,9 @@ input[type=checkbox], input[type=radio] { width: auto; margin-inline-end: 6px; }
 .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
 .alert { border-inline-start: 5px solid var(--warn); padding: 8px 12px; background: var(--card); margin: 10px 0; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: start; border-bottom: 1px solid var(--line); padding: 6px; vertical-align: top; }
+.quota-rules-table { table-layout: fixed; }
+.quota-rules-table th, .quota-rules-table td { overflow-wrap: anywhere; }
+.field-error { margin: 2px 0 8px; }
 .watermark { position: relative; padding: 18px; border: 2px dashed var(--line); }
 .watermark::after { content: attr(data-mark); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .18; font-size: 1.2rem; transform: rotate(-12deg); pointer-events: none; }
 .foot { text-align: center; color: var(--muted); font-size: .9em; padding: 16px; }
