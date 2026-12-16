@@ -25,6 +25,8 @@ services:
       mongo: { condition: service_healthy }
       mailpit: { condition: service_started }
     environment:
+      # docker compose is the local demo, so reports are signed with a temporary key (like the dev tokens, ADR-011).
+      NODE_ENV: development
       PORT: "8080"
       MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
       MAIN_DB: daleelna
