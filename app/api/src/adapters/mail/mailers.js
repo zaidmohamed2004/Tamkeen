@@ -15,7 +15,11 @@ export function createBrevoMailer(apiKey, from = { name: 'Daleelna Careers', ema
         body: JSON.stringify({ sender: from, to: [{ email: to }], subject, textContent: text }),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!r.ok) throw new Error(`Brevo replied ${r.status}`);
+      if (!r.ok) {
+        const err = new Error(`Brevo replied ${r.status}`);
+        err.status = r.status;
+        throw err;
+      }
     },
   };
 }
@@ -31,7 +35,11 @@ export function createMailpitMailer(baseUrl) {
         body: JSON.stringify({ From: { Email: 'no-reply@daleelna.example', Name: 'Daleelna Careers' }, To: [{ Email: to }], Subject: subject, Text: text }),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!r.ok) throw new Error(`Mailpit replied ${r.status}`);
+      if (!r.ok) {
+        const err = new Error(`Mailpit replied ${r.status}`);
+        err.status = r.status;
+        throw err;
+      }
     },
   };
 }

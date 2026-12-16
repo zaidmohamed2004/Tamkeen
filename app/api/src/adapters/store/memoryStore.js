@@ -1,6 +1,7 @@
 // In-memory store with the same small interface as mongoStore.js.
 // Used by the unit and integration tests and by `npm run dev` when no MONGO_URL is set.
 // It supports only the query and update operators our modules use.
+import { isDeepStrictEqual } from 'node:util';
 
 const clone = (v) => (v === undefined ? v : structuredClone(v));
 
@@ -16,10 +17,10 @@ function matchValue(value, cond) {
         case '$nin': return Array.isArray(value) ? !value.some((v) => arg.includes(v)) : !arg.includes(value);
         case '$all': return Array.isArray(value) && arg.every((a) => value.includes(a));
         case '$ne': return Array.isArray(value) ? !value.includes(arg) : value !== arg;
-        case '$gte': return value >= arg;
-        case '$gt': return value > arg;
-        case '$lte': return value <= arg;
-        case '$lt': return value < arg;
+        case '$gte': return (arg == null || value != null) && value >= arg;
+        case '$gt': return (arg == null || value != null) && value > arg;
+        case '$lte': return (arg == null || value != null) && value <= arg;
+        case '$lt': return (arg == null || value != null) && value < arg;
         case '$exists': return (value !== undefined) === arg;
         case '$regex': return new RegExp(arg, cond.$options || '').test(value ?? '');
         case '$options': return true;
@@ -103,9 +104,12 @@ class MemoryCollection {
     const copy = clone(d);
     applyUpdate(copy, update);
     this.checkUnique(copy, d);
-    Object.keys(d).forEach((k) => delete d[k]);
-    Object.assign(d, copy);
-    return { matchedCount: 1, modifiedCount: 1 };
+    const modified = isDeepStrictEqual(d, copy) ? 0 : 1;
+    if (modified) {
+      Object.keys(d).forEach((k) => delete d[k]);
+      Object.assign(d, copy);
+    }
+    return { matchedCount: 1, modifiedCount: modified };
   }
   async deleteOne(filter) {
     const i = this.docs.findIndex((d) => matches(d, filter));

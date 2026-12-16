@@ -83,6 +83,23 @@ test('memory store: transaction rolls back on error, unique index holds', async 
   await assert.rejects(s.collection('a').insertOne({ _id: '1', k: 'z' }), (e) => e.code === 11000);
 });
 
+test('memory store: updateOne returns modifiedCount consistently', async () => {
+  const s = createMemoryStore();
+  const col = s.collection('rows');
+  await col.insertOne({ _id: 'r1', status: 'pending' });
+  assert.deepEqual(await col.updateOne({ _id: 'r1' }, { $set: { status: 'pending' } }), { matchedCount: 1, modifiedCount: 0 });
+  const claim = await col.updateOne({ _id: 'r1', status: 'pending' }, { $set: { status: 'sending', leaseUntil: 1000 } });
+  assert.equal(claim.matchedCount, 1);
+  assert.equal(claim.modifiedCount, 1);
+  const race = await col.updateOne({ _id: 'r1', status: 'pending' }, { $set: { status: 'sending', leaseUntil: 2000 } });
+  assert.equal(race.matchedCount, 0);
+  assert.equal(race.modifiedCount, 0);
+  const unset = await col.updateOne({ _id: 'r1' }, { $unset: { leaseUntil: '' } });
+  assert.equal(unset.modifiedCount, 1);
+  const unsetAgain = await col.updateOne({ _id: 'r1' }, { $unset: { leaseUntil: '' } });
+  assert.equal(unsetAgain.modifiedCount, 0);
+});
+
 test('search cache: expires after its TTL', async () => {
   const c = createSearchCache({ ttlMs: 20 });
   c.set('k', 1);
