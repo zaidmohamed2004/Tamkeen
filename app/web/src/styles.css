@@ -4,7 +4,7 @@ html[data-theme='dark'] { --bg: #121417; --fg: #eee; --muted: #bbb; --accent: #7
 html[data-motion='reduce'] * { transition: none !important; animation: none !important; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, 'Segoe UI', Tahoma, Arial, sans-serif; line-height: 1.5; background: var(--bg); color: var(--fg); }
-.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: var(--accent); color: var(--bg); padding: 8px; z-index: 10; }
+.skip { position: absolute; inset-inline-start: -999px; } .skip:focus { inset-inline-start: 8px; top: 8px; background: var(--accent); color: var(--bg); padding: 8px; z-index: 10; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 2px solid var(--line); }
 .brand { font-weight: 700; color: var(--accent); margin-inline-end: auto; }
 nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createApiClient } from './lib/apiClient.js';
 import { drafts } from './lib/draftStore.js';
 import { Ctx } from './context.js';
-import { T, MENUS } from './i18n.js';
+import { createTranslator, MENUS } from './i18n.js';
 import SignIn from './pages/SignIn.jsx';
 import Home from './pages/Home.jsx';
 import Network from './pages/Network.jsx';
@@ -51,7 +51,7 @@ export default function App() {
   function go(name, params = {}) { setPage({ name, ...params, visit: Date.now() }); setStatus(''); setTimeout(() => mainRef.current?.focus(), 0); }
   function signIn(t) { sessionStorage.setItem('token', t); setToken(t); }
   function signOut() { sessionStorage.removeItem('token'); drafts.clear(); setToken(null); setMe(null); }
-  const t = T[prefs.language];
+  const t = useMemo(() => createTranslator(prefs.language), [prefs.language]);
 
   const ctx = { api, me, prefs, setPrefs, go, announce: setStatus, t };
   const pages = { home: Home, network: Network, jobs: Jobs, job: JobDetail, applications: Applications, profile: Profile, settings: Settings, dashboard: Dashboard, post: PostJob, verify: Verify, quotaRules: QuotaRules };
