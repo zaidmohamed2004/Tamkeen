@@ -45,6 +45,13 @@ test('scam check: catches Arabic tashkeel, alef forms, tatweel and Arabic digits
   assert.ok(findFeeText('دفع رسوم ٥٠٠ جنيه للتدريب', DEFAULT_FEE_PHRASES));
 });
 
+test('scam check: handles leading al- on phrase words in both directions and order', () => {
+  assert.ok(findFeeText('يرجى دفع رسوم التدريب قبل البدء', ['رسوم تدريب']));
+  assert.ok(findFeeText('يرجى دفع رسوم تدريب قبل البدء', ['رسوم التدريب']));
+  assert.equal(findFeeText('وظيفة مكتبية بدون أي رسوم', DEFAULT_FEE_PHRASES), null);
+  assert.equal(findFeeText('التدريب مجاني ولا توجد أي رسوم', ['رسوم تدريب']), null);
+});
+
 test('jobs search: Arabic query finds tashkeel and definite article variants', async () => {
   const s = createMemoryStore();
   const c = createSearchCache({ ttlMs: 10_000 });
