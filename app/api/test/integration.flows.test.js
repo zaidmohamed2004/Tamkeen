@@ -198,6 +198,37 @@ test('access policy: deny by default and role checks', async () => {
   assert.equal((await api.call(DEMO.hr, 'POST', '/admin/quota-rules', {})).status, 403);
 });
 
+test('admin fee-phrases: role check, duplicate 409, audit log, live catch and delete', async () => {
+  const ADMIN = 'admin@daleelna.example';
+  assert.equal((await api.call(DEMO.hr, 'GET', '/admin/fee-phrases')).status, 403);
+  assert.equal((await api.call(DEMO.member, 'POST', '/admin/fee-phrases', { phrase: 'كشف طبي مدفوع' })).status, 403);
+
+  const added = await api.call(ADMIN, 'POST', '/admin/fee-phrases', { phrase: '  كشف   طِبّي  مَدفوع ' }, { 'idempotency-key': 'fp-1' });
+  assert.equal(added.status, 201);
+  assert.equal(added.body.phrase, 'كشف طبي مدفوع');
+  const replayed = await api.call(ADMIN, 'POST', '/admin/fee-phrases', { phrase: '  كشف   طِبّي  مَدفوع ' }, { 'idempotency-key': 'fp-1' });
+  assert.equal(replayed.status, 201);
+  assert.equal(replayed.headers.get('idempotent-replayed'), 'true');
+  assert.equal((await api.call(ADMIN, 'POST', '/admin/fee-phrases', { phrase: 'كشف طبي مدفوع' })).status, 409);
+
+  const list = await api.call(ADMIN, 'GET', '/admin/fee-phrases');
+  assert.equal(list.status, 200);
+  assert.ok(list.body.some((p) => p.id === added.body.id && p.phrase === 'كشف طبي مدفوع'));
+
+  const base = { title: 'Data Clerk', city: 'Cairo', remote: false, accommodations: ['flexible_hours'], interviewFormats: ['written'], confirmations: { realJob: true, neverAskForMoney: true } };
+  const blocked = await api.call(DEMO.hr, 'POST', '/jobs', { ...base, description: 'مطلوب كشف طبي مدفوع قبل التعيين' });
+  assert.equal(blocked.status, 422);
+
+  const del = await api.call(ADMIN, 'DELETE', `/admin/fee-phrases/${added.body.id}`);
+  assert.equal(del.status, 204);
+  const allowed = await api.call(DEMO.hr, 'POST', '/jobs', { ...base, description: 'مطلوب كشف طبي مدفوع قبل التعيين' });
+  assert.equal(allowed.status, 201);
+
+  const logs = await api.store.collection('audit_log').find({ kind: { $in: ['FEE_PHRASE_ADDED', 'FEE_PHRASE_DELETED'] } });
+  assert.equal(logs.length, 2);
+  assert.ok(logs.every((l) => l.actor === 'u_admin'));
+});
+
 test('events: every event published in this run matches its JSON Schema and carries no disability data', () => {
   assert.ok(events.length >= 5);
   for (const e of events) assert.equal(validateEvent(e), null, `${e.type}: ${validateEvent(e)}`);

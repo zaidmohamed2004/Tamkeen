@@ -1,17 +1,22 @@
 // Scam checks at publish time (ADR-010). The phrase list is data in fee_phrases, so new
 // scam wording can be added without a redeploy. Patterns catch amounts next to a fee word.
-const AMOUNT_FEE = /\b\d[\d,.]*\s*(egp|le|l\.e\.|pounds?|جنيه)\s+(\w+\s+){0,2}(fees?|deposit|payment)\b/i;
-const FEE_AMOUNT = /\b(fees?|deposit)\s+(of\s+)?\d[\d,.]*\s*(egp|le|pounds?|جنيه)\b/i;
+import { normalizeText } from './normalize.js';
+
+const AMOUNT_FEE = /\b\d[\d,.]*\s*(egp|le|l\.e\.|pounds?|جنيه)\s+(\S+\s+){0,2}(fees?|deposit|payment|رسوم|مصاريف)(?=\s|$|[.,،])/i;
+const FEE_AMOUNT = /(?:^|[\s.,،])(fees?|deposit|رسوم|مصاريف)\s+(of\s+)?\d[\d,.]*\s*(egp|le|pounds?|جنيه)/i;
 const WHATSAPP_PAY = /(whats\s?app|واتساب).{0,40}(transfer|pay|vodafone cash|instapay|تحويل)/i;
 
 export function findFeeText(text, phrases) {
   const t = String(text || '');
+  const norm = normalizeText(t);
   for (const re of [AMOUNT_FEE, FEE_AMOUNT, WHATSAPP_PAY]) {
-    const m = t.match(re);
+    const m = t.match(re) || norm.match(re);
     if (m) return m[0].trim();
   }
-  const lower = t.toLowerCase();
-  const hit = phrases.find((p) => lower.includes(p.toLowerCase()));
+  const hit = phrases.find((p) => {
+    const np = normalizeText(p);
+    return np && norm.includes(np);
+  });
   return hit || null;
 }
 

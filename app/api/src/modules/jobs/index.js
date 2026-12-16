@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { check, problems } from '../../shared/problem.js';
 import { newId, now } from '../../shared/ids.js';
 import { findFeeText } from './scamCheck.js';
+import { normalizeText } from './normalize.js';
 
 const PAGE = 20;
 const HIDE_AFTER_REPORTS = 3;
@@ -23,11 +24,23 @@ export function createJobsModule({ store, cache, companies, bus, audit }) {
     if (companyId) filter.companyId = companyId;
     if (remote !== undefined) filter.remote = remote;
     if (accommodations.length) filter.accommodations = { $all: accommodations };
-    if (q) filter.$or = [{ title: { $regex: escape(q), $options: 'i' } }, { requiredSkills: { $regex: escape(q), $options: 'i' } }];
-    const [items, total] = await Promise.all([
-      jobs().find(filter, { sort: { postedAt: -1 }, skip: (page - 1) * PAGE, limit: PAGE }),
-      jobs().countDocuments(filter),
-    ]);
+    let items;
+    let total;
+    if (q) {
+      const tokens = normalizeText(q).split(' ').filter(Boolean);
+      const all = await jobs().find(filter, { sort: { postedAt: -1 } });
+      const matched = all.filter((j) => {
+        const hay = normalizeText(`${j.title || ''} ${(j.requiredSkills || []).join(' ')}`);
+        return tokens.every((tok) => hay.includes(tok));
+      });
+      total = matched.length;
+      items = matched.slice((page - 1) * PAGE, page * PAGE);
+    } else {
+      [items, total] = await Promise.all([
+        jobs().find(filter, { sort: { postedAt: -1 }, skip: (page - 1) * PAGE, limit: PAGE }),
+        jobs().countDocuments(filter),
+      ]);
+    }
     const result = { items: items.map(view), page, pageSize: PAGE, total };
     cache.set(key, result);
     return result;
@@ -106,6 +119,31 @@ export function createJobsModule({ store, cache, companies, bus, audit }) {
     res.status(202).json({ received: true, message: 'Thank you. A person from our team will look at this job.' });
   });
 
+  router.get('/admin/fee-phrases', async (_req, res) => {
+    const list = await phrases().find({});
+    res.json(list.map((p) => ({ id: p._id, phrase: p.phrase })));
+  });
+
+  router.post('/admin/fee-phrases', async (req, res) => {
+    check(req.body, { phrase: { type: 'string', max: 120 } });
+    const normalized = normalizeText(req.body.phrase);
+    if (!normalized) throw problems.validation([{ pointer: '/phrase', message: 'phrase is required' }]);
+    const existing = (await phrases().find({})).find((p) => normalizeText(p.phrase) === normalized);
+    if (existing) throw problems.conflict('This fee phrase already exists');
+    const doc = { _id: newId(), phrase: normalized, createdBy: req.user._id, createdAt: now() };
+    await phrases().insertOne(doc);
+    await audit.record({ kind: 'FEE_PHRASE_ADDED', actor: req.user._id, summary: `Fee phrase "${normalized}" added by ${req.user.name || req.user._id}` });
+    res.status(201).json({ id: doc._id, phrase: doc.phrase });
+  });
+
+  router.delete('/admin/fee-phrases/:id', async (req, res) => {
+    const existing = await phrases().findOne({ _id: req.params.id });
+    if (!existing) throw problems.notFound('This fee phrase');
+    await phrases().deleteOne({ _id: existing._id });
+    await audit.record({ kind: 'FEE_PHRASE_DELETED', actor: req.user._id, summary: `Fee phrase "${existing.phrase}" deleted by ${req.user.name || req.user._id}` });
+    res.status(204).end();
+  });
+
   return {
     name: 'jobs', service, router,
     indexes: [['jobs', { status: 1, city: 1, remote: 1, accommodations: 1, postedAt: -1 }]],
@@ -116,5 +154,4 @@ function view(j) {
   const { reporters, reportCount, confirmations, ...rest } = j;
   return { id: j._id, ...rest, _id: undefined, neverAskForMoney: true };
 }
-function escape(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 export { findFeeText, DEFAULT_FEE_PHRASES } from './scamCheck.js';
