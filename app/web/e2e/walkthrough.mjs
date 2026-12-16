@@ -73,7 +73,7 @@ await h.getByText('verified hires').waitFor();
 const gapBefore = await h.locator('.num').nth(3).innerText();
 await check(h, '9 Quota dashboard');
 await h.getByRole('button', { name: 'Mark as hired' }).first().click();
-await h.getByText('recorded, not counted yet').waitFor();
+await h.getByText('recorded, not counted yet', { exact: true }).waitFor();
 const gapRecorded = await h.locator('.num').nth(3).innerText();
 await nav(h, 'Post a job'); await check(h, '10 Post a job');
 await h.getByLabel('Job title').fill('Accounts Payable Assistant');
