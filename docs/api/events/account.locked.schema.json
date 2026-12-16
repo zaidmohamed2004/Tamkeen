@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daleelna.example/schemas/events/account.locked.schema.json",
+  "title": "account.locked",
+  "description": "A user made 5 blocked cross-company attempts within 10 minutes and is locked for 15 minutes (QAS-4, react: lock the account and inform actors). companyId is the user's OWN company, where ACCOUNT_LOCKED is logged. Carries nothing about the company they tried to open. Consumers: Notifications Module (email to the locked user), Audit Module.",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "account.locked"
+    },
+    "version": {
+      "const": 1
+    },
+    "producer": {
+      "const": "Audit Module"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uid",
+        "companyId",
+        "lockedUntil",
+        "attempts"
+      ],
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The locked user; the Notifications Module looks up their email from it."
+        },
+        "companyId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lockedUntil": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 5
+        }
+      }
+    }
+  }
+}

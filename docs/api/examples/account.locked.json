@@ -1,0 +1,14 @@
+{
+  "id": "0b8f6c1e-4a5b-4c3d-9e2f-000000000008",
+  "type": "account.locked",
+  "version": 1,
+  "occurredAt": "2026-12-16T14:30:00Z",
+  "producer": "Audit Module",
+  "traceId": "t-160",
+  "data": {
+    "uid": "u_tamer",
+    "companyId": "6740a001c9e77a0012aa0002",
+    "lockedUntil": "2026-12-16T14:45:00Z",
+    "attempts": 5
+  }
+}

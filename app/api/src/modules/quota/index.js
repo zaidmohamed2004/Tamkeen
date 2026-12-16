@@ -1,7 +1,9 @@
 // Quota Module. Owns: quota_rules, employments, quota_snapshots, compliance_reports.
 // Rules are versioned data (ADR-006). A hire counts only after hire.confirmed and a verified card (ADR-009).
+// Every report is signed with our Ed25519 key, so an auditor can check that Daleelna made it (ADR-016).
 import { Router } from 'express';
 import { createHash } from 'node:crypto';
+import { CompactSign } from 'jose';
 import { check, problems } from '../../shared/problem.js';
 import { newId, now, month } from '../../shared/ids.js';
 
@@ -18,7 +20,7 @@ export function canonical(v) {
   return JSON.stringify(v);
 }
 
-export function createQuotaModule({ store, companies, accounts, consent, bus }) {
+export function createQuotaModule({ store, companies, accounts, consent, bus, reportKey }) {
   const rules = () => store.collection('quota_rules');
   const emp = () => store.collection('employments');
   const snaps = () => store.collection('quota_snapshots');
@@ -67,8 +69,19 @@ export function createQuotaModule({ store, companies, accounts, consent, bus }) 
       headcount: s.headcount, required: s.required, verifiedHires: s.current, gap: s.gap, hires,
     };
     body.sha256 = createHash('sha256').update(canonical(body)).digest('hex');
-    await reports().insertOne({ _id: newId(), companyId, month: m, ruleVersion: s.ruleVersion, sha256: body.sha256, createdAt: now() });
-    return body;
+    const signature = await sign(body);
+    await reports().insertOne({ _id: newId(), companyId, month: m, ruleVersion: s.ruleVersion, sha256: body.sha256, kid: reportKey.kid, createdAt: now() });
+    return { body, signature };
+  }
+
+  // Compact JWS over the same canonical JSON as the checksum (sha256 included), with the payload left out
+  // ("header..signature"). The report itself does not change, so old reports still match the schema.
+  async function sign(body) {
+    const jws = await new CompactSign(new TextEncoder().encode(canonical(body)))
+      .setProtectedHeader({ alg: 'EdDSA', kid: reportKey.kid })
+      .sign(reportKey.privateKey);
+    const [header, , sig] = jws.split('.');
+    return `${header}..${sig}`;
   }
 
   const router = Router();
@@ -83,8 +96,13 @@ export function createQuotaModule({ store, companies, accounts, consent, bus }) 
   router.get('/companies/:companyId/quota/report', async (req, res) => {
     const m = String(req.query.month || month());
     if (!/^\d{4}-\d{2}$/.test(m)) throw problems.validation([{ pointer: '/month', message: 'month must look like 2026-12' }]);
-    const body = await buildReport(req.params.companyId, m);
+    const { body, signature } = await buildReport(req.params.companyId, m);
+    res.set('Report-Signature', signature);
     res.set('Content-Disposition', `attachment; filename="daleelna-quota-${m}.json"`).json(body);
+  });
+  // Public keys that check report signatures (JWKS). Public on purpose: auditors have no account.
+  router.get('/.well-known/report-keys', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300').json(reportKey.jwks);
   });
   router.post('/admin/quota-rules', async (req, res) => {
     check(req.body, { version: { type: 'string' }, percent: { type: 'number' }, minHeadcount: { type: 'number' }, rounding: { enum: ['up', 'down', 'nearest'] }, effectiveFrom: { type: 'string' }, legalReference: { type: 'string', optional: true } });

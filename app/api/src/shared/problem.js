@@ -1,5 +1,6 @@
 // Problem Handler: every error leaves the API as RFC 9457 application/problem+json.
 // `title` is short and plain so a screen reader can read it as is.
+import { cairoTime } from './ids.js';
 const BASE = 'https://daleelna.example/problems/';
 
 export class Problem extends Error {
@@ -24,6 +25,10 @@ export const problems = {
   feeText: (phrase) => new Problem(422, 'fee-text-found', "Jobs on Daleelna can't ask applicants for money", { detail: `We found "${phrase}" in the job. Please remove it.` }),
   confirmationMissing: () => new Problem(422, 'confirmation-missing', 'Please tick both confirmations before posting'),
   rateLimited: (retryAfter) => new Problem(429, 'rate-limited', 'Too many requests, please wait a moment', { retryAfter }),
+  locked: (lockedUntil, retryAfter) => new Problem(423, 'account-locked', 'Your account is locked for a short time', {
+    detail: `We locked your account because it tried to open another company's data several times. It unlocks at ${cairoTime(lockedUntil)} Cairo time.`,
+    lockedUntil, retryAfter,
+  }),
 };
 
 export function problemHandler(err, req, res, _next) {

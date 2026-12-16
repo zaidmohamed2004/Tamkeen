@@ -32,10 +32,18 @@ test('T-SEC-04: 20 cross-company requests are denied, return nothing and are log
   for (let i = 0; i < 5; i++) {
     attempts.push(['GET', `/companies/${NILE}/quota`], ['GET', `/companies/${NILE}/quota/report?month=2026-12`], ['PATCH', `/applications/${app.id}/status`, { status: 'viewed' }], ['GET', `/jobs/${JOBS.support}/applications`]);
   }
+  // The 20 requests come from 5 fresh Delta Textiles HR users, 4 each, so nobody reaches the account lock
+  // (5 in 10 minutes). The lock itself is tested in integration.lockout.test.js.
+  const deltaHr = [];
+  for (let i = 1; i <= 5; i++) {
+    const u = { _id: `u_delta_hr_${i}`, email: `hr${i}@deltatextiles.example`, name: `Delta HR ${i}`, role: 'hr', companyId: DELTA, companyName: 'Delta Textiles' };
+    await api.store.collection('users').insertOne(u);
+    deltaHr.push(u);
+  }
   // The Access Policy awaits the audit write before it answers 403, so a reply in < 1 s means logged in < 1 s.
-  for (const [m, p, b] of attempts) {
+  for (const [i, [m, p, b]] of attempts.entries()) {
     const t = Date.now();
-    const r = await api.call(DEMO.otherHr, m, p, b);
+    const r = await api.call(deltaHr[Math.floor(i / 4)].email, m, p, b);
     assert.ok(Date.now() - t < 1000, 'denied and logged within 1 s');
     assert.equal(r.status, 403, `${m} ${p}`);
     assert.equal(r.headers.get('content-type'), 'application/problem+json; charset=utf-8');
@@ -44,7 +52,7 @@ test('T-SEC-04: 20 cross-company requests are denied, return nothing and are log
   const log = await api.call(DEMO.hr, 'GET', `/companies/${NILE}/security-log`);
   const blocked = log.body.filter((e) => e.kind === 'CROSS_TENANT_BLOCKED');
   assert.equal(blocked.length, 20);
-  assert.ok(blocked.every((e) => e.actor === 'u_tamer'));
+  assert.ok(blocked.every((e) => deltaHr.some((u) => u._id === e.actor)), 'every actor is a Delta HR user');
   const own = await api.call(DEMO.otherHr, 'GET', `/companies/${DELTA}/security-log`);
   assert.equal(own.status, 200);
 });
