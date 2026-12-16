@@ -5,6 +5,7 @@ import { useApp } from '../context.js';
 import { newKey } from '../lib/apiClient.js';
 import { drafts } from '../lib/draftStore.js';
 import { formatNumber } from '../i18n.js';
+import ErrorSummary from '../components/ErrorSummary.jsx';
 
 export default function JobDetail({ id }) {
   const { api, me, prefs, go, announce, t } = useApp();
@@ -12,6 +13,7 @@ export default function JobDetail({ id }) {
   const [form, setForm] = useState({ sharedNeeds: [], shareVerified: false, coverNote: '', key: newKey() });
   const [sending, setSending] = useState(false);
   const [reported, setReported] = useState(false);
+  const [errors, setErrors] = useState([]);
   const draftId = `apply:${id}`;
   useEffect(() => {
     api.get(`/jobs/${id}`).then((r) => setJob(r.data));
@@ -20,13 +22,22 @@ export default function JobDetail({ id }) {
   function update(patch) { const next = { ...form, ...patch }; setForm(next); drafts.save(draftId, next); }
   async function apply(e) {
     e.preventDefault();
+    setErrors([]);
     setSending(true);
     await drafts.save(draftId, form);
     try {
       const r = await api.post('/applications', { jobId: id, sharedNeeds: form.sharedNeeds, shareVerified: form.shareVerified, coverNote: form.coverNote }, { idempotencyKey: form.key });
       if (r.ok) { await drafts.remove(draftId); announce(t('jobDetail.sent')); go('applications'); }
-      else announce(r.data?.title || t('jobDetail.errorGeneric'));
-    } catch { announce(t('jobDetail.savedOffline')); }
+      else {
+        const msg = r.data?.title || t('jobDetail.errorGeneric');
+        setErrors([{ id: 'note', message: msg }]);
+        announce(msg);
+      }
+    } catch {
+      const msg = t('jobDetail.savedOffline');
+      setErrors([{ id: 'note', message: msg }]);
+      announce(msg);
+    }
     setSending(false);
   }
   async function report() {
@@ -44,8 +55,9 @@ export default function JobDetail({ id }) {
       <p>{job.description}</p>
       {job.match && <p>{job.match.reasons.join('; ')}</p>}
       {me.role === 'member' && (
-        <form onSubmit={apply} className="card" aria-labelledby="ap">
+        <form onSubmit={apply} className="card" aria-labelledby="ap" noValidate>
           <h2 id="ap">{t('jobDetail.applyHeading')}</h2>
+          <ErrorSummary errors={errors} />
           <fieldset><legend>{t('jobDetail.shareNeedsLegend')}</legend>
             {job.accommodations.map((a) => (
               <label className="check" key={a}><input type="checkbox" checked={form.sharedNeeds.includes(a)} onChange={(e) => update({ sharedNeeds: e.target.checked ? [...form.sharedNeeds, a] : form.sharedNeeds.filter((x) => x !== a) })} />{t(`needs.${a}`)}</label>
