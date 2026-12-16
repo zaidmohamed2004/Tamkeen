@@ -20,3 +20,4 @@ If you only read one, read ADR-001. It explains the overall structure, and the r
 | [ADR-012](adr-012-give-modules-an-injected-store-interface.md) | Give modules an injected store interface with MongoDB and in-memory adapters | Accepted |
 | [ADR-013](adr-013-store-card-scans-as-encrypted-documents.md) | Store card scans as encrypted documents in the Sensitive Store | Accepted |
 | [ADR-016](adr-016-sign-compliance-reports.md) | Sign compliance reports | Accepted |
+| [ADR-017](adr-017-rotate-sensitive-store-key-with-key-ids.md) | Rotate the Sensitive Store key with key ids | Accepted |

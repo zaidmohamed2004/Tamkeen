@@ -158,6 +158,12 @@ test('T-INT-08: 12 reports (3 companies x 4 months, rule change in month 3) are 
 });
 
 test('T-MOD-07: a new rule version changes the result with no code change; past months keep v1', async () => {
+  const denied = await api.call(DEMO.hr, 'GET', '/admin/quota-rules');
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('content-type'), 'application/problem+json; charset=utf-8');
+  const list = await api.call(DEMO.admin, 'GET', '/admin/quota-rules');
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.map((rule) => rule.version), ['EG-L10-2018-A22-v2', 'EG-L10-2018-A22-v1']);
   const dec = await api.built.services.quota.recalc(NILE, '2026-12');
   const mar = await api.built.services.quota.recalc(NILE, '2027-03');
   assert.equal(dec.required, 6); // 5% of 120
@@ -172,6 +178,13 @@ test('FR-09: a failed card check cannot be approved by one verifier; a second, d
   assert.equal(view.body.card.nameOnCard, 'Laila Mostafa');
   assert.ok(view.body.card.cardNumberMasked.endsWith('3-02') && !view.body.card.cardNumberMasked.includes('ISC'));
   assert.ok(view.body.card.watermark.includes('Heba Samir'));
+  const encryptedCard = await api.vault.collection('card_files').findOne({ _id: r.id });
+  await api.vault.collection('card_files').updateOne({ _id: r.id }, { $set: { keyId: 'missing-key' } });
+  const unknownKey = await api.call(DEMO.verifier, 'GET', `/verification-requests/${r.id}`);
+  assert.equal(unknownKey.status, 500);
+  assert.equal(unknownKey.headers.get('content-type'), 'application/problem+json; charset=utf-8');
+  assert.match(unknownKey.body.title, /encryption key is unavailable/);
+  await api.vault.collection('card_files').updateOne({ _id: r.id }, { $set: { keyId: encryptedCard.keyId } });
   assert.equal((await api.call(DEMO.verifier, 'PUT', `/verification-requests/${r.id}/decision`, { decision: 'approved' })).status, 409);
   assert.equal((await api.call(DEMO.verifier, 'POST', `/verification-requests/${r.id}/second-review`)).status, 202);
   assert.equal((await api.call(DEMO.verifier, 'PUT', `/verification-requests/${r.id}/decision`, { decision: 'approved' })).status, 409, 'same verifier again');
@@ -196,6 +209,7 @@ test('access policy: deny by default and role checks', async () => {
   assert.equal((await api.call(DEMO.member, 'GET', '/verification-requests')).status, 403);
   assert.equal((await api.call(DEMO.member, 'GET', '/not-in-the-policy-table')).status, 404);
   assert.equal((await api.call(DEMO.hr, 'POST', '/admin/quota-rules', {})).status, 403);
+  assert.equal((await api.call(DEMO.member, 'GET', '/admin/quota-rules')).status, 403);
 });
 
 test('admin fee-phrases: role check, duplicate 409, audit log, live catch and delete', async () => {

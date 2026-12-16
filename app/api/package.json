@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
+    "rotate-vault-key": "node scripts/rotate-vault-key.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:unit": "node --test test/unit.*.test.js",
     "test:integration": "node --test --test-concurrency=1 test/integration.*.test.js",

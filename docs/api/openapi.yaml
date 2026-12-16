@@ -725,6 +725,24 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
   /admin/quota-rules:
+    get:
+      tags: [Quota]
+      operationId: listQuotaRuleVersions
+      summary: List quota rule versions, newest effective date first
+      description: Quota Module. Role admin. Returns every version without changing past snapshots.
+      responses:
+        '200':
+          description: All quota rule versions, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuotaRule'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags: [Quota]
       operationId: addQuotaRuleVersion
@@ -1460,7 +1478,7 @@ components:
           description: For example EG-L10-2018-A22-v1.
     QuotaRuleInput:
       type: object
-      required: [percent, minHeadcount, rounding, effectiveFrom]
+      required: [version, percent, minHeadcount, rounding, effectiveFrom]
       properties:
         percent:
           type: number

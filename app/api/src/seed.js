@@ -94,7 +94,7 @@ const posts = [
   { _id: 'p3', authorUid: 'u_karim', authorName: 'Karim Saad', authorHeadline: 'Accessibility lead at CairoSoft', authorRole: 'member', companyId: null, text: 'Free NVDA tips session on Thursday for anyone preparing for interviews.', createdAt: '2026-12-12T15:00:00Z' },
 ];
 
-export async function seed({ store, vault, vaultKey, onlyIfEmpty = false, loadUsers = Number(process.env.SEED_LOAD_USERS || 0), log = () => {} }) {
+export async function seed({ store, vault, vaultKey, vaultKeys, vaultActiveKeyId, onlyIfEmpty = false, loadUsers = Number(process.env.SEED_LOAD_USERS || 0), log = () => {} }) {
   if (onlyIfEmpty && (await store.collection('users').countDocuments({})) > 0) return false;
   await store.collection('users').insertMany(users);
   await store.collection('profiles').insertMany(profiles);
@@ -108,7 +108,7 @@ export async function seed({ store, vault, vaultKey, onlyIfEmpty = false, loadUs
   await store.collection('posts').insertMany(posts);
   await store.collection('verification_requests').insertOne({ _id: 'vr_laila', uid: 'u_laila', memberName: 'Laila Mahmoud', kind: 'pwd', state: 'pending', checks: [{ name: 'name_matches_profile', passed: false }, { name: 'card_still_valid', passed: false }], reviewers: [], createdAt: '2026-12-11T10:00:00Z' });
 
-  const consent = createConsentModule({ vault, key: vaultKey, bus: createEventBus() }).service;
+  const consent = createConsentModule({ vault, key: vaultKey, keys: vaultKeys, activeKeyId: vaultActiveKeyId, bus: createEventBus() }).service;
   for (const uid of ['u_salma', 'u_nour', 'u_youssef', 'u_hana']) {
     await consent.giveConsent(uid, 'pwd_verification');
     await consent.recordResult(uid, true, `seed_${uid}`);

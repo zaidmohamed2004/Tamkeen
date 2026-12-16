@@ -30,6 +30,7 @@ export const POLICY = [
   { method: 'GET', path: '/v1/companies/:companyId/quota/report', roles: [...HR, ...A], tenant: true },
   { method: 'GET', path: '/v1/.well-known/report-keys', roles: 'public' },
   { method: 'GET', path: '/v1/companies/:companyId/security-log', roles: HR, tenant: true },
+  { method: 'GET', path: '/v1/admin/quota-rules', roles: A },
   { method: 'POST', path: '/v1/admin/quota-rules', roles: A },
   { method: 'GET', path: '/v1/admin/fee-phrases', roles: A },
   { method: 'POST', path: '/v1/admin/fee-phrases', roles: A },

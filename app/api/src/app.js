@@ -32,7 +32,7 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
   const reportKey = await loadReportKey(config, log); // refuses to start in production without a key (ADR-016)
 
   const audit = createAuditModule({ store, bus, clock: config.clock }); // config.clock: fake clock in tests only
-  const consent = createConsentModule({ vault, key: config.vaultKey, bus });
+  const consent = createConsentModule({ vault, key: config.vaultKey, keys: config.vaultKeys, activeKeyId: config.vaultActiveKeyId, bus });
   const accounts = createAccountsModule({ store, isVerified: consent.service.isVerifiedPwd });
   const profiles = createProfilesModule({ store });
   const companies = createCompaniesModule({ store });

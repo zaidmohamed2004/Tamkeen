@@ -104,6 +104,10 @@ export function createQuotaModule({ store, companies, accounts, consent, bus, re
   router.get('/.well-known/report-keys', (_req, res) => {
     res.set('Cache-Control', 'public, max-age=300').json(reportKey.jwks);
   });
+  router.get('/admin/quota-rules', async (_req, res) => {
+    const versions = await rules().find({}, { sort: { effectiveFrom: -1, createdAt: -1 } });
+    res.json(versions.map(({ _id, ...rule }) => rule));
+  });
   router.post('/admin/quota-rules', async (req, res) => {
     check(req.body, { version: { type: 'string' }, percent: { type: 'number' }, minHeadcount: { type: 'number' }, rounding: { enum: ['up', 'down', 'nearest'] }, effectiveFrom: { type: 'string' }, legalReference: { type: 'string', optional: true } });
     if (await rules().findOne({ version: req.body.version })) throw problems.conflict('This rule version already exists');
