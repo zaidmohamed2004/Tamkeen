@@ -1,5 +1,6 @@
 // All settings come from environment variables (Render secrets in production, docker compose locally).
 const env = process.env;
+const vaultKeys = env.VAULT_KEYS ? JSON.parse(env.VAULT_KEYS) : {};
 export const config = {
   port: Number(env.PORT || 8080),
   mongoUrl: env.MONGO_URL || '',                 // empty = in-memory store
@@ -7,6 +8,8 @@ export const config = {
   vaultUrl: env.VAULT_URL || env.MONGO_URL || '', // separate DB user in production
   vaultDb: env.VAULT_DB || 'daleelna_vault',
   vaultKey: env.VAULT_KEY || '0'.repeat(64),      // 32-byte hex key for AES-256-GCM; demo only
+  vaultKeys,
+  vaultActiveKeyId: env.VAULT_ACTIVE_KEY_ID || '',
   authMode: env.AUTH_MODE || 'dev',               // dev = local demo tokens, firebase = Firebase ID tokens
   devAuthSecret: env.DEV_AUTH_SECRET || 'daleelna-local-demo-secret-change-me',
   firebaseProjectId: env.FIREBASE_PROJECT_ID || '',
