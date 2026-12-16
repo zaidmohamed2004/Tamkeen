@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { required, canonical } from '../src/modules/quota/index.js';
-import { findFeeText, DEFAULT_FEE_PHRASES } from '../src/modules/jobs/index.js';
+import { findFeeText, DEFAULT_FEE_PHRASES, createJobsModule } from '../src/modules/jobs/index.js';
+import { normalizeText } from '../src/modules/jobs/normalize.js';
 import { score } from '../src/modules/matching/index.js';
 import { createMemoryStore } from '../src/adapters/store/memoryStore.js';
 import { createSearchCache } from '../src/shared/searchCache.js';
@@ -27,6 +28,33 @@ test('scam check: catches fee wording, amounts and WhatsApp payment requests', (
   assert.ok(findFeeText('Contact us on WhatsApp and transfer via Vodafone Cash', DEFAULT_FEE_PHRASES));
   assert.ok(findFeeText('يرجى دفع رسوم تدريب', DEFAULT_FEE_PHRASES));
   assert.equal(findFeeText('We never ask for money. Salary 9,000 EGP.', DEFAULT_FEE_PHRASES), null);
+});
+
+test('normalize: Arabic letters, tashkeel, tatweel, Arabic digits, English case and spaces', () => {
+  assert.equal(normalizeText('  أحمد   إبراهيم  آدم  '), 'احمد ابراهيم ادم');
+  assert.equal(normalizeText('شركة مُتخصّصة فى التـدريب'), 'شركه متخصصه في التدريب');
+  assert.equal(normalizeText('رُسُوم تَدْرِيب ٥٠٠ جنيه'), 'رسوم تدريب 500 جنيه');
+  assert.equal(normalizeText('  Training   FEE  500 EGP '), 'training fee 500 egp');
+});
+
+test('scam check: catches Arabic tashkeel, alef forms, tatweel and Arabic digits', () => {
+  assert.ok(findFeeText('يرجى دفع رُسوم تَدريب قبل البدء', DEFAULT_FEE_PHRASES));
+  assert.ok(findFeeText('مطلوب رسوم التـقديم علي الوظيفه', ['رسوم التقديم']));
+  assert.ok(findFeeText('رسوم تسجيل إدارية', ['رسوم تسجيل ادارية']));
+  assert.ok(findFeeText('المطلوب ٥٠٠ جنيه رسوم قبل المقابلة', DEFAULT_FEE_PHRASES));
+  assert.ok(findFeeText('دفع رسوم ٥٠٠ جنيه للتدريب', DEFAULT_FEE_PHRASES));
+});
+
+test('jobs search: Arabic query finds tashkeel and definite article variants', async () => {
+  const s = createMemoryStore();
+  const c = createSearchCache({ ttlMs: 10_000 });
+  const jobsMod = createJobsModule({ store: s, cache: c, companies: {}, bus: {}, audit: {} });
+  await s.collection('jobs').insertOne({ _id: 'j1', status: 'open', title: 'رُسوم تَدريب', requiredSkills: [], postedAt: '2026-01-02T00:00:00Z' });
+  await s.collection('jobs').insertOne({ _id: 'j2', status: 'open', title: 'رسوم التدريب', requiredSkills: [], postedAt: '2026-01-01T00:00:00Z' });
+  await s.collection('jobs').insertOne({ _id: 'j3', status: 'open', title: 'Remote Support Agent', requiredSkills: [], postedAt: '2026-01-01T00:00:00Z' });
+  const res = await jobsMod.service.search({ q: 'رسوم تدريب' });
+  assert.equal(res.total, 2);
+  assert.deepEqual(res.items.map((i) => i.id), ['j1', 'j2']);
 });
 
 test('matching: score and plain reasons', () => {

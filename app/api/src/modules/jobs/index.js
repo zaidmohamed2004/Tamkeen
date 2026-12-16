@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { check, problems } from '../../shared/problem.js';
 import { newId, now } from '../../shared/ids.js';
 import { findFeeText } from './scamCheck.js';
+import { normalizeText } from './normalize.js';
 
 const PAGE = 20;
 const HIDE_AFTER_REPORTS = 3;
@@ -23,11 +24,23 @@ export function createJobsModule({ store, cache, companies, bus, audit }) {
     if (companyId) filter.companyId = companyId;
     if (remote !== undefined) filter.remote = remote;
     if (accommodations.length) filter.accommodations = { $all: accommodations };
-    if (q) filter.$or = [{ title: { $regex: escape(q), $options: 'i' } }, { requiredSkills: { $regex: escape(q), $options: 'i' } }];
-    const [items, total] = await Promise.all([
-      jobs().find(filter, { sort: { postedAt: -1 }, skip: (page - 1) * PAGE, limit: PAGE }),
-      jobs().countDocuments(filter),
-    ]);
+    let items;
+    let total;
+    if (q) {
+      const tokens = normalizeText(q).split(' ').filter(Boolean);
+      const all = await jobs().find(filter, { sort: { postedAt: -1 } });
+      const matched = all.filter((j) => {
+        const hay = normalizeText(`${j.title || ''} ${(j.requiredSkills || []).join(' ')}`);
+        return tokens.every((tok) => hay.includes(tok));
+      });
+      total = matched.length;
+      items = matched.slice((page - 1) * PAGE, page * PAGE);
+    } else {
+      [items, total] = await Promise.all([
+        jobs().find(filter, { sort: { postedAt: -1 }, skip: (page - 1) * PAGE, limit: PAGE }),
+        jobs().countDocuments(filter),
+      ]);
+    }
     const result = { items: items.map(view), page, pageSize: PAGE, total };
     cache.set(key, result);
     return result;
@@ -116,5 +129,4 @@ function view(j) {
   const { reporters, reportCount, confirmations, ...rest } = j;
   return { id: j._id, ...rest, _id: undefined, neverAskForMoney: true };
 }
-function escape(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 export { findFeeText, DEFAULT_FEE_PHRASES } from './scamCheck.js';
