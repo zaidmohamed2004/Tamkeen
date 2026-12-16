@@ -11,6 +11,7 @@ import { createAuthGuard } from './pipeline/authGuard.js';
 import { createAccessPolicy } from './pipeline/accessPolicy.js';
 import { createIdempotencyFilter } from './pipeline/idempotencyFilter.js';
 import { POLICY } from './policy.js';
+import { loadReportKey } from './infra/reportKeys.js';
 import { createAccountsModule } from './modules/accounts/index.js';
 import { createProfilesModule } from './modules/profiles/index.js';
 import { createCompaniesModule } from './modules/companies/index.js';
@@ -28,6 +29,7 @@ import { createAuditModule } from './modules/audit/index.js';
 export async function createApp({ store, vault, identity, mailer, config, log = () => {} }) {
   const bus = createEventBus(log);
   const cache = createSearchCache({ ttlMs: 60_000, max: 500 });
+  const reportKey = await loadReportKey(config, log); // refuses to start in production without a key (ADR-016)
 
   const audit = createAuditModule({ store });
   const consent = createConsentModule({ vault, key: config.vaultKey, bus });
@@ -40,7 +42,7 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
   const network = createNetworkModule({ store, accounts: accounts.service, profiles: profiles.service, matching: matching.service, findFeeText, feePhrases });
   const verification = createVerificationModule({ store, consent: consent.service, accounts: accounts.service, audit: audit.service });
   const applications = createApplicationsModule({ store, jobs: jobs.service, profiles: profiles.service, consent: consent.service, bus, faultDelayMs: config.faultDelayAfterCommitMs });
-  const quota = createQuotaModule({ store, companies: companies.service, accounts: accounts.service, consent: consent.service, bus });
+  const quota = createQuotaModule({ store, companies: companies.service, accounts: accounts.service, consent: consent.service, bus, reportKey });
   const notifications = createNotificationsModule({ store, accounts: accounts.service, mailer, log });
 
   // Publish-subscribe wiring (broker topology).
@@ -62,7 +64,7 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
     res.set('Access-Control-Allow-Origin', config.corsOrigin);
     res.set('Access-Control-Allow-Headers', 'authorization, content-type, idempotency-key, x-trace-id');
     res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.set('Access-Control-Expose-Headers', 'Idempotent-Replayed, Retry-After, Content-Disposition');
+    res.set('Access-Control-Expose-Headers', 'Idempotent-Replayed, Retry-After, Content-Disposition, Report-Signature');
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   });

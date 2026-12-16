@@ -99,6 +99,7 @@ cd app/api
 npm test               # unit + integration tests (in-memory store)
 npm run conformance    # architecture rules with dependency-cruiser
 node tools/auditor-tool.js report.json   # check a downloaded compliance report the way an auditor's tool would (QAS-8)
+node tools/auditor-tool.js --jwks report-keys.json --sig report.sig report.json   # also check the signature (ADR-016)
 ```
 
 GitHub Actions (`.github/workflows/prototype.yml`) runs the same tests again on real MongoDB 8. It also runs the k6 load test (100 users for 5 minutes), the fault-injection run (the API is killed 20 times in the middle of a submit), and `docker compose up` followed by a browser walkthrough with axe-core. The results and how we read them are in the M3 document.

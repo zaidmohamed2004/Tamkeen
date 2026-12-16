@@ -18,4 +18,8 @@ export const config = {
   anonRateLimitPerMin: Number(env.ANON_RATE_LIMIT_PER_MIN || 300),
   faultDelayAfterCommitMs: Number(env.FAULT_DELAY_AFTER_COMMIT_MS || 0), // fault-injection hook (M3 evidence only)
   seed: env.SEED !== 'false',
+  nodeEnv: env.NODE_ENV || 'development',
+  // Ed25519 key that signs compliance reports (ADR-016). PKCS8 PEM; "\n" is allowed for one-line values.
+  reportSigningKey: (env.REPORT_SIGNING_KEY || '').replace(/\\n/g, '\n'),
+  reportSigningKid: env.REPORT_SIGNING_KID || '',
 };

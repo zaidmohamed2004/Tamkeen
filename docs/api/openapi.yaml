@@ -657,7 +657,13 @@ paths:
             pattern: '^[0-9]{4}-[0-9]{2}$'
       responses:
         '200':
-          description: The report.
+          description: The report. The JSON body is the same as before signing was added, so old reports still validate (ADR-016).
+          headers:
+            Report-Signature:
+              description: Ed25519 signature of the report as a compact JWS with the payload left out (header..signature). The payload is the canonical JSON of the whole body, sha256 included. Check it with the keys from GET /.well-known/report-keys, using the kid in the JWS header.
+              schema:
+                type: string
+                pattern: '^[A-Za-z0-9_-]+\.\.[A-Za-z0-9_-]+$'
           content:
             application/json:
               schema:
@@ -672,6 +678,27 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /.well-known/report-keys:
+    get:
+      tags: [Quota]
+      operationId: getReportKeys
+      summary: Public keys that check compliance report signatures (QAS-8, ADR-016)
+      description: Quota Module. Public, because an auditor has no Daleelna account. A JSON Web Key Set with the Ed25519 public key that signs reports. During a key change it lists the old and the new key, each with its own kid.
+      security: []
+      responses:
+        '200':
+          description: The key set.
+          headers:
+            Cache-Control:
+              description: Keys can be cached for 5 minutes.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportKeySet'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /companies/{companyId}/security-log:
     get:
       tags: [Security]
@@ -1462,6 +1489,40 @@ components:
           enum: [counts, not_confirmed_by_employee, card_not_verified]
     ComplianceReport:
       $ref: './reports/compliance-report.schema.json'
+    ReportKeySet:
+      type: object
+      description: JSON Web Key Set (RFC 7517) with public Ed25519 keys only (RFC 8037). Never has the private part d.
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [kty, crv, x, kid, alg]
+            properties:
+              kty:
+                const: OKP
+              crv:
+                const: Ed25519
+              x:
+                type: string
+                description: Public key, base64url.
+              kid:
+                type: string
+                description: Key id, the same as the kid in the signature header.
+              alg:
+                const: EdDSA
+              use:
+                const: sig
+      example:
+        keys:
+          - kty: OKP
+            crv: Ed25519
+            x: 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+            kid: daleelna-2026-12
+            alg: EdDSA
+            use: sig
     SecurityEvent:
       type: object
       required: [at, kind, summary]
