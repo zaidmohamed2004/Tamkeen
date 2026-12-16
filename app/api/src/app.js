@@ -43,7 +43,7 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
   const verification = createVerificationModule({ store, consent: consent.service, accounts: accounts.service, audit: audit.service });
   const applications = createApplicationsModule({ store, jobs: jobs.service, profiles: profiles.service, consent: consent.service, bus, faultDelayMs: config.faultDelayAfterCommitMs });
   const quota = createQuotaModule({ store, companies: companies.service, accounts: accounts.service, consent: consent.service, bus, reportKey });
-  const notifications = createNotificationsModule({ store, accounts: accounts.service, mailer, log });
+  const notifications = createNotificationsModule({ store, accounts: accounts.service, mailer, audit: audit.service, log, clock: config.clock });
 
   // Publish-subscribe wiring (broker topology).
   bus.subscribe('employee.hired', 'quota', quota.handlers.onHired);

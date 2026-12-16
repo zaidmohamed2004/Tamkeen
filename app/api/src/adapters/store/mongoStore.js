@@ -16,7 +16,12 @@ function wrap(col, session) {
       return cur.toArray();
     },
     countDocuments: (filter = {}) => col.countDocuments(filter, o),
-    updateOne: (filter, update, opts = {}) => col.updateOne(filter, update, { ...opts, ...o }),
+    updateOne: async (filter, update, opts = {}) => {
+      const r = await col.updateOne(filter, update, { ...opts, ...o });
+      return r.upsertedCount
+        ? { matchedCount: r.matchedCount, modifiedCount: r.modifiedCount, upsertedCount: r.upsertedCount }
+        : { matchedCount: r.matchedCount, modifiedCount: r.modifiedCount };
+    },
     deleteOne: (filter) => col.deleteOne(filter, o),
     deleteMany: (filter = {}) => col.deleteMany(filter, o),
   };
