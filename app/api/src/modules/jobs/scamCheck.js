@@ -6,6 +6,10 @@ const AMOUNT_FEE = /\b\d[\d,.]*\s*(egp|le|l\.e\.|pounds?|جنيه)\s+(\S+\s+){0,
 const FEE_AMOUNT = /(?:^|[\s.,،])(fees?|deposit|رسوم|مصاريف)\s+(of\s+)?\d[\d,.]*\s*(egp|le|pounds?|جنيه)/i;
 const WHATSAPP_PAY = /(whats\s?app|واتساب).{0,40}(transfer|pay|vodafone cash|instapay|تحويل)/i;
 
+function stripAl(s) {
+  return s.split(' ').map((w) => (w.startsWith('ال') && w.slice(2).length > 3 ? w.slice(2) : w)).join(' ');
+}
+
 export function findFeeText(text, phrases) {
   const t = String(text || '');
   const norm = normalizeText(t);
@@ -13,9 +17,10 @@ export function findFeeText(text, phrases) {
     const m = t.match(re) || norm.match(re);
     if (m) return m[0].trim();
   }
+  const normAl = stripAl(norm);
   const hit = phrases.find((p) => {
-    const np = normalizeText(p);
-    return np && norm.includes(np);
+    const np = stripAl(normalizeText(p));
+    return np && normAl.includes(np);
   });
   return hit || null;
 }
