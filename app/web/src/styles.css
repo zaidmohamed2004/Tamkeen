@@ -1,10 +1,11 @@
 :root { --bg: #ffffff; --fg: #1b1b1b; --muted: #555; --accent: #0b5cad; --card: #f4f7fb; --line: #c9d3df; --ok: #1d6b33; --warn: #8a4b00; --bad: #a11; }
 html[data-theme='high-contrast'] { --bg: #000; --fg: #fff; --muted: #fff; --accent: #ffd400; --card: #000; --line: #fff; --ok: #7CFC00; --warn: #ffd400; --bad: #ff6b6b; }
 html[data-theme='dark'] { --bg: #121417; --fg: #eee; --muted: #bbb; --accent: #7db7ff; --card: #1c2026; --line: #3a414b; }
-html[data-motion='reduce'] * { transition: none !important; animation: none !important; }
+html[data-motion='reduce'] * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, 'Segoe UI', Tahoma, Arial, sans-serif; line-height: 1.5; background: var(--bg); color: var(--fg); }
-.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: var(--accent); color: var(--bg); padding: 8px; z-index: 10; }
+.skip { position: absolute; inset-inline-start: -999px; } .skip:focus { inset-inline-start: 8px; top: 8px; background: var(--accent); color: var(--bg); padding: 8px; z-index: 10; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 2px solid var(--line); }
 .brand { font-weight: 700; color: var(--accent); margin-inline-end: auto; }
 nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
@@ -13,6 +14,7 @@ button.primary { background: var(--accent); color: var(--bg); }
 button.current { background: var(--accent); color: var(--bg); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+html[data-theme='high-contrast'] :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 2px var(--bg); }
 main { max-width: 60rem; margin: 0 auto; padding: 16px; }
 .status { min-height: 1.5em; padding: 4px 16px; font-weight: 600; color: var(--warn); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }

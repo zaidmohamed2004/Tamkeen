@@ -104,7 +104,14 @@ const approveDisabled = await v.getByRole('button', { name: 'Approve' }).isDisab
 await check(v, '11 Card verification');
 results.flows.push({ useCase: 'UC-4 failed card check needs a second reviewer (FR-09)', ok: approveDisabled, approveDisabled });
 
-// T-UX-02: low vision at 200% text and high contrast, through the apply flow.
+// Admin: screen 12 (Quota rules).
+const ad = await newPage();
+await signIn(ad, 'admin@daleelna.example');
+await nav(ad, 'Quota rules');
+await ad.getByRole('heading', { name: 'Quota rules' }).waitFor();
+await check(ad, '12 Quota rules');
+
+// T-UX-02: low vision at 200% text and high contrast, through the apply flow and screen 12.
 const lv = await newPage({ language: 'en', textSize: 200, theme: 'high-contrast', reduceMotion: false });
 await lv.goto(WEB); await lowVision(lv, 'Sign in');
 await lv.getByLabel('Email').fill('salma@daleelna.example');
@@ -116,8 +123,48 @@ await nav(lv, 'Jobs'); await lv.getByText(/jobs found/).waitFor(); await lowVisi
 await lv.getByRole('button', { name: 'View job' }).nth(1).click(); await lv.getByText('We never ask for money.').waitFor(); await lowVision(lv, 'Job details and apply');
 await lv.getByRole('button', { name: 'Send application' }).click();
 await lv.getByRole('heading', { name: 'My applications' }).waitFor(); await lowVision(lv, 'My applications');
-// put Salma's account back to normal settings for later runs
 await nav(lv, 'Accessibility'); await lv.getByLabel('Text size').selectOption('100'); await lv.getByLabel('Colours').selectOption('default');
+
+const lvAdmin = await newPage({ language: 'en', textSize: 200, theme: 'high-contrast', reduceMotion: false });
+await signIn(lvAdmin, 'admin@daleelna.example');
+await nav(lvAdmin, 'Quota rules');
+await lvAdmin.getByRole('heading', { name: 'Quota rules' }).waitFor();
+await lowVision(lvAdmin, '12 Quota rules');
+
+// Arabic + RTL check on screens 1, 3, 4, 7, 8 (with 200% text and high contrast).
+const ar = await newPage({ language: 'ar', textSize: 100, theme: 'default', reduceMotion: false });
+await ar.goto(WEB);
+await ar.getByRole('heading', { name: 'تسجيل الدخول إلى دليلنا للوظائف' }).waitFor();
+const rtlOk = await ar.evaluate(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ar');
+await check(ar, '1 Sign in (AR)');
+await ar.getByLabel('البريد الإلكتروني').fill('salma@daleelna.example');
+await ar.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+await ar.getByRole('navigation', { name: 'Main' }).waitFor();
+await ar.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /Accessibility|إعدادات الوصول/ }).click();
+await ar.getByLabel(/Language|اللغة/).selectOption('ar');
+await ar.getByLabel('حجم الخط').selectOption('200');
+await ar.getByLabel('الألوان').selectOption('high-contrast');
+await check(ar, '3 Accessibility preferences (AR)');
+await lowVision(ar, '3 Accessibility preferences (AR)');
+await nav(ar, 'الملف المهني');
+await ar.getByText('موثق', { exact: true }).waitFor();
+await check(ar, '4 Professional profile (AR)');
+await lowVision(ar, '4 Professional profile (AR)');
+await nav(ar, 'الوظائف');
+await ar.getByRole('button', { name: 'View job' }).first().click();
+await ar.getByText('لا نطلب أي أموال مطلقاً.').waitFor();
+await check(ar, '7 Job details and apply (AR)');
+await lowVision(ar, '7 Job details and apply (AR)');
+await nav(ar, 'طلباتي');
+await ar.getByRole('heading', { name: 'طلباتي' }).waitFor();
+await check(ar, '8 My applications (AR)');
+await lowVision(ar, '8 My applications (AR)');
+results.flows.push({ useCase: 'Arabic RTL screens 1, 3, 4, 7, 8 pass a11y and low-vision checks', ok: rtlOk });
+// Reset Salma's preferences back to English defaults for later runs.
+await nav(ar, 'إعدادات الوصول');
+await ar.getByLabel('حجم الخط').selectOption('100');
+await ar.getByLabel('الألوان').selectOption('default');
+await ar.getByLabel('اللغة').selectOption('en');
 
 await browser.close();
 results.summary = {

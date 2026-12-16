@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createApiClient } from './lib/apiClient.js';
 import { drafts } from './lib/draftStore.js';
 import { Ctx } from './context.js';
-import { T, MENUS } from './i18n.js';
+import { createTranslator, MENUS, T } from './i18n.js';
 import SignIn from './pages/SignIn.jsx';
 import Home from './pages/Home.jsx';
 import Network from './pages/Network.jsx';
@@ -38,20 +38,39 @@ export default function App() {
     localStorage.setItem('prefs', JSON.stringify(prefs));
   }, [prefs]);
 
+  function focusHeading() {
+    setTimeout(() => {
+      const heading = mainRef.current?.querySelector('h1');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      } else {
+        mainRef.current?.focus();
+      }
+    }, 0);
+  }
+
   useEffect(() => {
     if (!token) return;
     api.get('/me').then((r) => {
       if (!r.ok) return signOut();
       setMe(r.data);
       if (r.data.preferences) setPrefs(r.data.preferences);
-      setPage({ name: MENUS[r.data.role][0] });
+      const firstPage = MENUS[r.data.role][0];
+      setPage({ name: firstPage, visit: Date.now() });
+      setStatus(T[r.data.preferences?.language || prefs.language]?.[firstPage] || '');
+      focusHeading();
     }).catch(() => setStatus('We could not reach the server.'));
   }, [token]);
 
-  function go(name, params = {}) { setPage({ name, ...params, visit: Date.now() }); setStatus(''); setTimeout(() => mainRef.current?.focus(), 0); }
+  function go(name, params = {}) {
+    setPage({ name, ...params, visit: Date.now() });
+    setStatus(t[name] || '');
+    focusHeading();
+  }
   function signIn(t) { sessionStorage.setItem('token', t); setToken(t); }
   function signOut() { sessionStorage.removeItem('token'); drafts.clear(); setToken(null); setMe(null); }
-  const t = T[prefs.language];
+  const t = useMemo(() => createTranslator(prefs.language), [prefs.language]);
 
   const ctx = { api, me, prefs, setPrefs, go, announce: setStatus, t };
   const pages = { home: Home, network: Network, jobs: Jobs, job: JobDetail, applications: Applications, profile: Profile, settings: Settings, dashboard: Dashboard, post: PostJob, verify: Verify, quotaRules: QuotaRules };

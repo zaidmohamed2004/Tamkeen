@@ -32,6 +32,8 @@ Three things we care a lot about:
 2. **No scam jobs.** HR has to confirm the job is real and free to apply, we catch fee wording like "500 EGP training fee" before it goes live, and every job page has a "we never ask for money" warning and a report button.
 3. **Accessible first.** Text size, high contrast and Arabic are on the sign-in page itself, there's no CAPTCHA, and everything works with a keyboard and a screen reader.
 
+> Language note: the app shell and five screens (1 Sign in, 3 Accessibility preferences, 4 Profile, 7 Job details and apply, and 8 My applications) are translated into Arabic with right-to-left layout (`en.json` and `ar.json`). The remaining screens stay in English for now.
+
 Sample data in the demo: Salma Hassan (member), Mariam Adel (HR at Nile Logistics: 120 employees, 6 required, 2 verified, gap 4), Tamer Fathy (HR at Delta Textiles) and Heba Samir (verifier). When Salma confirms her new job, the Nile Logistics gap goes from 4 to 3.
 
 ## Run it
