@@ -36,7 +36,8 @@
         "Applications Module",
         "Consent Module",
         "Quota Module",
-        "Jobs Module"
+        "Jobs Module",
+        "Audit Module"
       ]
     },
     "traceId": {

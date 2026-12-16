@@ -9,6 +9,9 @@ info:
     Errors use `application/problem+json` (RFC 9457, which replaced RFC 7807 with the same format).
     Company-facing responses never contain disability status, card files or consent records (QAS-3).
     A hire counts for the quota only after the member confirms she started work (ADR-009).
+    After 5 blocked cross-company attempts within 10 minutes, the Access Policy locks that user for 15 minutes:
+    every request then gets `423` problem+json (type `account-locked`) with `lockedUntil` and a `Retry-After` header,
+    ACCOUNT_LOCKED is written to the user's own company security log and the user gets an email (QAS-4).
   license:
     name: MIT
     identifier: MIT
@@ -704,7 +707,7 @@ paths:
       tags: [Security]
       operationId: getSecurityLog
       summary: Security log for one company (FR-08)
-      description: Audit Module. Role hr of that company. Shows blocked cross-company attempts, new-device sign-ins and failed sign-ins for the company's HR accounts. Read-only.
+      description: Audit Module. Role hr of that company. Shows blocked cross-company attempts, accounts of this company locked after repeated attempts, new-device sign-ins and failed sign-ins for the company's HR accounts. Read-only.
       parameters:
         - $ref: '#/components/parameters/CompanyId'
       responses:
@@ -1532,7 +1535,7 @@ components:
           format: date-time
         kind:
           type: string
-          enum: [CROSS_TENANT_BLOCKED, NEW_DEVICE_SIGN_IN, FAILED_SIGN_IN, ROLE_CHANGED, REPORT_DOWNLOADED, JOB_FEE_TEXT_BLOCKED]
+          enum: [CROSS_TENANT_BLOCKED, ACCOUNT_LOCKED, NEW_DEVICE_SIGN_IN, FAILED_SIGN_IN, ROLE_CHANGED, REPORT_DOWNLOADED, JOB_FEE_TEXT_BLOCKED]
         actor:
           type: string
           description: Who did it, or "unknown" for blocked outside attempts.

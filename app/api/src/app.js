@@ -31,7 +31,7 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
   const cache = createSearchCache({ ttlMs: 60_000, max: 500 });
   const reportKey = await loadReportKey(config, log); // refuses to start in production without a key (ADR-016)
 
-  const audit = createAuditModule({ store });
+  const audit = createAuditModule({ store, bus, clock: config.clock }); // config.clock: fake clock in tests only
   const consent = createConsentModule({ vault, key: config.vaultKey, bus });
   const accounts = createAccountsModule({ store, isVerified: consent.service.isVerifiedPwd });
   const profiles = createProfilesModule({ store });
@@ -75,7 +75,11 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
   v1.use(createRateLimiter({ perUser: config.rateLimitPerMin, perIp: config.anonRateLimitPerMin }));
   v1.use(createAuthGuard({ identity, loadUser: accounts.service.getUser }));
   v1.use(createAccessPolicy(POLICY, {
-    onDenied: (req, d) => audit.service.record({ kind: d.kind, companyId: d.targetCompanyId || null, actor: req.user?._id || 'anonymous', summary: `${req.method} ${req.originalUrl} by ${req.user?.name || 'anonymous'} (${req.user?.companyName || 'no company'})` }),
+    onDenied: async (req, d) => {
+      await audit.service.record({ kind: d.kind, companyId: d.targetCompanyId || null, actor: req.user?._id || 'anonymous', summary: `${req.method} ${req.originalUrl} by ${req.user?.name || 'anonymous'} (${req.user?.companyName || 'no company'})` });
+      if (d.kind === 'CROSS_TENANT_BLOCKED' && req.user) await audit.service.lockIfRepeated(req.user);
+    },
+    isLocked: audit.service.isLocked,
   }));
   v1.use(createIdempotencyFilter({ store }));
   v1.use((req, _res, next) => { req.match = matching.service.scoreFor; next(); });
@@ -99,5 +103,5 @@ export async function createApp({ store, vault, identity, mailer, config, log = 
 
   const timer = setInterval(() => notifications.service.dispatch().catch(() => {}), 5000);
   timer.unref();
-  return { app, bus, cache, services: { quota: quota.service, consent: consent.service, notifications: notifications.service }, stop: () => clearInterval(timer) };
+  return { app, bus, cache, services: { quota: quota.service, consent: consent.service, notifications: notifications.service, audit: audit.service }, stop: () => clearInterval(timer) };
 }
