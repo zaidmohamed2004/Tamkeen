@@ -67,12 +67,16 @@ There are no passwords in the local demo. Pick an account on the sign-in page or
 
 A good path to try: sign in as Salma and apply to "Remote Customer Support Agent". Sign in as Mariam and mark her as hired, and see the gap stay at 4. Then go back to Salma, open My applications and confirm you started. Mariam's gap is now 3. Try signing in as Tamer and opening Nile Logistics' data: it gets blocked and shows up in Mariam's security log.
 
-### Without Docker
+### Run without Docker
+
+If you have Node 22 or newer, you can run both apps together from the repo root with one command (in-memory database, local demo tokens, emails printed to the terminal):
 
 ```bash
-cd app/api && npm install && npm run dev      # API on :8080 with an in-memory database
-cd app/web && npm install && npm run dev      # web app on :5173
+npm run setup    # installs root tools, app/api and app/web
+npm run dev      # starts the API on :8080 and the web app on :5173
 ```
+
+Then open http://localhost:5173 (or http://localhost:8080/v1/health for the API). No `.env` file is needed for this mode; check [.env.example](.env.example) if you want to override any setting.
 
 ## Architecture in short
 

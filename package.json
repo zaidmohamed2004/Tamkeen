@@ -1,0 +1,12 @@
+{
+  "name": "daleelna-careers",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "npm install && npm install --prefix app/api && npm install --prefix app/web",
+    "dev": "concurrently --names api,web --prefix-colors cyan,green \"npm --prefix app/api run dev\" \"npm --prefix app/web run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
