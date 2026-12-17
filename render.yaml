@@ -1,0 +1,74 @@
+# Render blueprint for the Daleelna API (ADR-001: Render free web service in Frankfurt, next to Atlas).
+# Secrets are "sync: false": Render asks for them in the dashboard and they never live in this file.
+# See docs/deploy.md for where every value comes from.
+# PORT is not listed: Render sets it. VITE_API_URL belongs to the web app on Vercel.
+services:
+  - type: web
+    name: daleelna-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: app/api
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /v1/health
+    # Deploy a new commit on main only after its GitHub Actions checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+
+      # Main Database and Sensitive Store: two Atlas users, one per database (ADR-003).
+      - key: MONGO_URL
+        sync: false
+      - key: MAIN_DB
+        value: daleelna
+      - key: VAULT_URL
+        sync: false
+      - key: VAULT_DB
+        value: daleelna_vault
+      - key: VAULT_KEY
+        sync: false
+      - key: VAULT_KEYS
+        sync: false
+      - key: VAULT_ACTIVE_KEY_ID
+        value: v2026-12
+
+      # The web app only has the demo sign-in, so the live demo keeps dev tokens (ADR-011).
+      - key: AUTH_MODE
+        value: dev
+      - key: DEV_AUTH_SECRET
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+
+      # log by default so demo emails to .example addresses do not bounce; brevo only for the email demo.
+      - key: MAIL_MODE
+        value: log
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAILPIT_URL
+        value: http://localhost:8025
+
+      - key: CORS_ORIGIN
+        sync: false
+      - key: RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: ANON_RATE_LIMIT_PER_MIN
+        value: "300"
+      - key: FAULT_DELAY_AFTER_COMMIT_MS
+        value: "0"
+      - key: SEED
+        value: "true"
+      - key: SEED_LOAD_USERS
+        value: "0"
+
+      # Report signing (ADR-016). Without the key and kid the API refuses to start in production.
+      - key: REPORT_SIGNING_KEY
+        sync: false
+      - key: REPORT_SIGNING_KID
+        value: daleelna-2026-12

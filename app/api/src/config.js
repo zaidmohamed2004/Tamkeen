@@ -15,6 +15,7 @@ export const config = {
   firebaseProjectId: env.FIREBASE_PROJECT_ID || '',
   mailMode: env.MAIL_MODE || 'log',               // log | brevo | mailpit
   brevoApiKey: env.BREVO_API_KEY || '',
+  mailFrom: env.MAIL_FROM || 'no-reply@daleelna.example', // Brevo only sends from a sender verified in Brevo
   mailpitUrl: env.MAILPIT_URL || 'http://mailpit:8025',
   corsOrigin: env.CORS_ORIGIN || '*',
   rateLimitPerMin: Number(env.RATE_LIMIT_PER_MIN || 120),
