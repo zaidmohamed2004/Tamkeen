@@ -4,6 +4,30 @@ Daleelna ("our guide" in Arabic) is a professional network and job platform for 
 
 This is our team project for **CSE4203 Principles of Software Architecture** at AASTMT (CCIT), Fall 2026.
 
+## Live demo
+
+| | Link |
+|---|---|
+| Web app | https://daleelna-xi.vercel.app |
+| API health | https://daleelna-api.onrender.com/v1/health |
+| Public keys that check signed reports (ADR-016) | https://daleelna-api.onrender.com/v1/.well-known/report-keys |
+| How we host it | [docs/deploy.md](docs/deploy.md) |
+
+The API runs on Render's free plan, so after about 15 minutes without visitors it sleeps. The first request then takes about a minute; the web app shows a waiting message and retries by itself (ADR-005).
+
+There are no passwords: pick an account on the sign-in page or type its email. This is the same sign-in stand-in we use locally (ADR-011), because the web app has no Firebase sign-in screen yet. All data is made up, so please don't type real personal data in.
+
+| Role | Email |
+|---|---|
+| Member | salma@daleelna.example |
+| Company HR, Nile Logistics | mariam@nilelogistics.example |
+| Company HR, Delta Textiles | tamer@deltatextiles.example |
+| Verifier | heba@daleelna.example |
+| Second verifier | nadia@daleelna.example |
+| Admin | admin@daleelna.example |
+
+A good path to try: sign in as Salma and apply to "Remote Customer Support Agent". Sign in as Mariam and mark her as hired, and see the gap stay at 4. Then go back to Salma, open My applications and confirm you started. Mariam's gap is now 3. Try signing in as Tamer and opening Nile Logistics' data: it gets blocked and shows up in Mariam's security log. Anyone can sign in as admin, so we reset the demo data before each presentation (docs/deploy.md, section 7).
+
 **Team Success Enablers**
 
 | Name | ID |
@@ -54,18 +78,7 @@ The first start takes a couple of minutes while the images build. Data is synthe
 
 ### Demo accounts
 
-There are no passwords in the local demo. Pick an account on the sign-in page or type its email (see ADR-011 for why).
-
-| Role | Email |
-|---|---|
-| Member | salma@daleelna.example |
-| Company HR, Nile Logistics | mariam@nilelogistics.example |
-| Company HR, Delta Textiles | tamer@deltatextiles.example |
-| Verifier | heba@daleelna.example |
-| Second verifier | nadia@daleelna.example |
-| Admin | admin@daleelna.example |
-
-A good path to try: sign in as Salma and apply to "Remote Customer Support Agent". Sign in as Mariam and mark her as hired, and see the gap stay at 4. Then go back to Salma, open My applications and confirm you started. Mariam's gap is now 3. Try signing in as Tamer and opening Nile Logistics' data: it gets blocked and shows up in Mariam's security log.
+The same demo accounts as on the live site (see [Live demo](#live-demo) at the top). Locally there are no passwords either.
 
 ### Run without Docker
 

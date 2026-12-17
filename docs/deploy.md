@@ -5,7 +5,7 @@ This is how we host the live demo, so anyone on the team can do it again. Only Z
 | Part | Where | Plan |
 |---|---|---|
 | Web app (`app/web`) | Vercel | Hobby (free) |
-| Daleelna API (`app/api`) | Render, Frankfurt | Free web service, from `render.yaml` |
+| Daleelna API (`app/api`) | Render, Frankfurt | Free web service, set up by hand with the settings in `render.yaml` |
 | Main Database `daleelna` and Sensitive Store `daleelna_vault` | MongoDB Atlas, AWS Frankfurt (eu-central-1) | Free M0, one cluster |
 | Email | Brevo HTTP API (ADR-004) | Free, 300 emails a day |
 
@@ -57,8 +57,22 @@ Losing `vault-key.hex` or `vault-keys.json` makes the encrypted Sensitive Store 
 
 ## 4. Render (API)
 
-1. **New, Blueprint**, pick the GitHub repo. Render reads `render.yaml` and makes the `daleelna-api` web service (Node 22, root `app/api`, build `npm ci --omit=dev`, start `npm start`, health check `/v1/health`, Frankfurt, free).
-2. Render asks for every `sync: false` value:
+Render's Blueprint flow asks for a payment card first, so we made the web service by hand with exactly the settings written in `render.yaml`. The file stays in the repo as the written record of those settings (and works as a blueprint if we ever add a card).
+
+1. **New, Web Service**, connect the GitHub repo, then:
+   | Setting | Value |
+   |---|---|
+   | Name | `daleelna-api` |
+   | Language | Node |
+   | Branch | `main` |
+   | Region | Frankfurt (EU Central) |
+   | Root Directory | `app/api` |
+   | Build Command | `npm ci --omit=dev` |
+   | Start Command | `npm start` |
+   | Instance Type | Free |
+   | Health Check Path (Advanced) | `/v1/health` |
+   | Auto-Deploy (Settings, Build & Deploy) | **After CI Checks Pass** |
+2. **Environment**: add every variable from `render.yaml`. The secrets (`sync: false` there) are:
 
 | Variable | Value | Secret |
 |---|---|---|
@@ -73,12 +87,12 @@ Losing `vault-key.hex` or `vault-keys.json` makes the encrypted Sensitive Store 
 | `CORS_ORIGIN` | The Vercel address, for example `https://daleelna.vercel.app` (no slash at the end) | no |
 | `FIREBASE_PROJECT_ID` | Leave empty while `AUTH_MODE=dev` | no |
 
-The fixed values are already in `render.yaml`: `NODE_ENV=production`, `NODE_VERSION=22`, `MAIN_DB=daleelna`, `VAULT_DB=daleelna_vault`, `VAULT_ACTIVE_KEY_ID=v2026-12`, `AUTH_MODE=dev`, `MAIL_MODE=log`, `REPORT_SIGNING_KID=daleelna-2026-12`, `SEED=true`, `SEED_LOAD_USERS=0`, the rate limits and `FAULT_DELAY_AFTER_COMMIT_MS=0`. `MAILPIT_URL` is listed only so every variable from `.env.example` is there; it is not used on Render.
+The fixed values, typed in as they are written in `render.yaml`: `NODE_ENV=production`, `NODE_VERSION=22`, `MAIN_DB=daleelna`, `VAULT_DB=daleelna_vault`, `VAULT_ACTIVE_KEY_ID=v2026-12`, `AUTH_MODE=dev`, `MAIL_MODE=log`, `REPORT_SIGNING_KID=daleelna-2026-12`, `SEED=true`, `SEED_LOAD_USERS=0`, the rate limits and `FAULT_DELAY_AFTER_COMMIT_MS=0`. `MAILPIT_URL` is listed only so every variable from `.env.example` is there; it is not used on Render.
 
 **Without `REPORT_SIGNING_KEY` and `REPORT_SIGNING_KID`, the API refuses to start on purpose (ADR-016)**, because `NODE_ENV=production`. The deploy log then says so in one line.
 
 3. When the deploy is live, `https://<render address>/v1/health` returns `{"status":"ok", ..., "store":"mongo"}`. On the first start with empty databases the API loads the demo data (`SEED=true`).
-4. New commits on `main` deploy by themselves once their GitHub Actions checks pass (`autoDeployTrigger: checksPass`).
+4. New commits on `main` deploy by themselves once their GitHub Actions checks pass (Auto-Deploy **After CI Checks Pass**, the same as `autoDeployTrigger: checksPass` in `render.yaml`).
 
 **Render free sleeps** after about 15 minutes without traffic. The first request after that takes about a minute while it wakes up. The web app already shows a waiting message and retries reads and idempotent writes with backoff (ADR-005), so nothing is lost. Before the discussion, open `/v1/health` a couple of minutes early to wake it.
 
