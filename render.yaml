@@ -1,4 +1,6 @@
-# Render blueprint for the Daleelna API (ADR-001: Render free web service in Frankfurt, next to Atlas).
+# Render settings for the Daleelna API (ADR-001: Render free web service in Frankfurt, next to Atlas).
+# The live service was made by hand with exactly these settings (the Blueprint flow asks for a card);
+# this file is their written record and still works as a blueprint.
 # Secrets are "sync: false": Render asks for them in the dashboard and they never live in this file.
 # See docs/deploy.md for where every value comes from.
 # PORT is not listed: Render sets it. VITE_API_URL belongs to the web app on Vercel.
