@@ -1,5 +1,5 @@
 // Architecture conformance rules (M3). CI fails if any rule is broken, so the code cannot drift
-// away from the component view (docs/diagrams/c4-l3-api-components.mmd).
+// away from the component view (docs/diagrams/c4-l3-api-components.py and its .svg).
 module.exports = {
   forbidden: [
     {

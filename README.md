@@ -16,7 +16,7 @@ This is our team project for **CSE4203 Principles of Software Architecture** at 
 
 Instructor: Dr. Nada Mahmoud Hassan. TA: Eng. Mohamed Fareh.
 
-> Heads up: the project started under the name Tamkeen, which is why the repo URL still says Tamkeen. Our original Milestone 1 PDF is kept in the root exactly as we submitted it on 23 October.
+> Heads up: the project started under the name Tamkeen, which is why the repo URL still says Tamkeen.
 
 ## How it works
 
@@ -114,18 +114,16 @@ GitHub Actions (`.github/workflows/prototype.yml`) runs the same tests again on 
 
 | Path | What it is |
 |---|---|
-| `successEnablers_tamkeen.pdf` | Milestone 1 exactly as submitted on 23 October (kept as a record) |
 | `docs/M1/successEnablers_daleelna.pdf` | Milestone 1, updated copy for Daleelna Careers |
 | `docs/M2/successEnablers_daleelna.pdf` | Milestone 2, Software Architecture Document |
 | `docs/M3/successEnablers_daleelna.pdf` | Milestone 3, prototype report and evidence |
 | `docs/M3/Daleelna_5pct_Quota_Prototype.mp4` | Video walkthrough of the 11 screens |
 | `docs/M4/successEnablers_daleelna.pdf` | Milestone 4, ATAM-style evaluation |
-| `docs/successEnablers_daleelna_M1_M2.pdf` | Updated M1 and M2 in one file |
 | `app/api` | Daleelna API (modules, pipeline, tests, evidence scripts) |
-| `app/web` | Web app (11 screens, browser walkthrough) |
+| `app/web` | Web app (12 screens, browser walkthrough) |
 | `docs/diagrams` | Mermaid sources for every diagram |
 | `docs/api` | OpenAPI 3.1, event schemas, compliance report schema |
-| `docs/adr` | Architecture decision records ADR-001 to ADR-013 |
+| `docs/adr` | Architecture decision records ADR-001 to ADR-013, ADR-016 and ADR-017 (ADR-014 and ADR-015 are reserved in M4) |
 | `docs/traceability` | QAS to elements, tactics, ADRs and tests, plus the check script |
 
 ## Prototype video

@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   summary: Professional network, job platform and 5% quota tracker for people with disabilities (CSE4203, team Success Enablers).
   description: |
-    Main interfaces of the Daleelna API container (see docs/diagrams/c4-l3-api-components.mmd).
+    Main interfaces of the Daleelna API container (see docs/diagrams/c4-l3-api-components.py and its .svg).
     Every request passes Rate Limiter, Auth Guard, Access Policy and, for POST, Idempotency Filter.
     Errors use `application/problem+json` (RFC 9457, which replaced RFC 7807 with the same format).
     Company-facing responses never contain disability status, card files or consent records (QAS-3).

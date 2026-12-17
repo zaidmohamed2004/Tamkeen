@@ -34,6 +34,12 @@ jobs:
         working-directory: app/api
         env:
           TEST_MONGO_URL: mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+      - name: Install the web app
+        run: npm ci
+        working-directory: app/web
+      - name: Web app tests (English and Arabic locale files)
+        run: npm test
+        working-directory: app/web
 
   evidence:
     name: quality attribute evidence (k6 and fault injection)
