@@ -1,5 +1,5 @@
 // End-to-end walkthrough in a real browser (M3 evidence).
-// T-A11Y-01: axe-core on all 11 screens: 0 critical or serious violations.
+// T-A11Y-01: axe-core on all 12 screens: 0 critical or serious violations.
 // T-UX-02: at 200% text and high contrast, 1280 px wide: no horizontal scrolling, no clipped controls, 0 contrast failures.
 // Also drives the three Must use cases through the UI and saves a screenshot of every screen.
 // Run: API on :8080 and the web app on :5173, then `node e2e/walkthrough.mjs [screenshot-dir]`.
