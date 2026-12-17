@@ -42,6 +42,22 @@ Instructor: Dr. Nada Mahmoud Hassan. TA: Eng. Mohamed Fareh.
 
 > Heads up: the project started under the name Tamkeen, which is why the repo URL still says Tamkeen.
 
+## Since M4
+
+After the M4 evaluation each of us closed items from its risk and technical debt lists (M3 section 7 and M4 section 8 in the final reports):
+
+- **R1:** the Sensitive Store key can be rotated, with a key id on every record (ADR-017, Youssef)
+- **R3:** compliance reports are signed with Ed25519 and the public keys are published, so an auditor can check that Daleelna made a report (ADR-016, Zaid)
+- **R4:** an Arabic text normalizer for the scam checks, and an admin list of fee phrases (Layal)
+- **QAS-4 react:** an account is locked for 15 minutes after 5 blocked cross-company attempts in 10 minutes, logged and emailed (Zaid)
+- **Debt 8:** Arabic and right-to-left on 5 screens, plus accessibility hardening (focus on route change, error summaries) (Sara)
+- **QAS-7:** screen 12, Quota rules, where an admin adds a rule version with no code change (Youssef)
+- `npm run dev` without Docker, and the outbox lease claim so two API copies never send the same email twice (Mark)
+- **R5 and R8:** hosting on Render, Vercel and MongoDB Atlas (R5), and a nightly encrypted backup of both databases (R8) (Zaid, see [docs/deploy.md](docs/deploy.md))
+- **Tests:** the automated API tests went from 19 at M3 to 46, plus a web test for the English and Arabic texts.
+
+QAS-1 and QAS-2 are still partly met. The automated walkthrough (axe-core, 200% text, high contrast) passes, but the manual NVDA and low-vision sessions in [app/web/e2e/manual-test-script.md](app/web/e2e/manual-test-script.md) are written and not run yet.
+
 ## How it works
 
 There are three roles, and each one gets its own menu:
@@ -109,6 +125,38 @@ flowchart LR
   api --> mail[Brevo Email API]
 ```
 
+### Environment variables
+
+Every setting comes from an environment variable. Nothing is needed for a local run; [.env.example](.env.example) lists them all with fake values, and [docs/deploy.md](docs/deploy.md) says where each one goes on Render and Vercel. Real secrets never go into the repo.
+
+| Variable | What it does | Example (fake) |
+|---|---|---|
+| `PORT` | Port the API listens on (Render sets it) | `8080` |
+| `NODE_ENV` | `production` makes the API refuse to start without a report signing key (ADR-016) | `development` |
+| `MONGO_URL` | Main Database connection string; empty means the in-memory store | `mongodb://localhost:27017/?replicaSet=rs0` |
+| `MAIN_DB` | Name of the main database | `daleelna` |
+| `VAULT_URL` | Sensitive Store connection string, with its own database user (ADR-003) | `mongodb://vault-user:change-me@localhost:27017/?replicaSet=rs0` |
+| `VAULT_DB` | Name of the Sensitive Store database | `daleelna_vault` |
+| `VAULT_KEY` | 64 hex characters, AES-256-GCM key for records without a key id | `000…000` |
+| `VAULT_KEYS` | Keyring of base64 32-byte keys by key id (ADR-017) | `{"k1":"MDEy…ZWY="}` |
+| `VAULT_ACTIVE_KEY_ID` | Key id used for new Sensitive Store writes | `k1` |
+| `AUTH_MODE` | `dev` = demo tokens (ADR-011), `firebase` = Firebase ID tokens | `dev` |
+| `DEV_AUTH_SECRET` | Secret that signs the demo tokens; long and random in production | `local-demo-secret-change-me` |
+| `FIREBASE_PROJECT_ID` | Firebase project id, only with `AUTH_MODE=firebase` | `daleelna-example` |
+| `MAIL_MODE` | `log` prints emails, `mailpit` local catcher, `brevo` real email (ADR-004) | `log` |
+| `BREVO_API_KEY` | Brevo API key, only with `MAIL_MODE=brevo` | `xkeysib-fake-key-for-the-example` |
+| `MAIL_FROM` | Sender address, verified in Brevo | `daleelna.demo@example.com` |
+| `MAILPIT_URL` | Mailpit address, only with `MAIL_MODE=mailpit` | `http://localhost:8025` |
+| `CORS_ORIGIN` | Web app address allowed to call the API | `http://localhost:5173` |
+| `RATE_LIMIT_PER_MIN` | Requests per minute for one signed-in user | `120` |
+| `ANON_RATE_LIMIT_PER_MIN` | Requests per minute for one IP without sign-in | `300` |
+| `FAULT_DELAY_AFTER_COMMIT_MS` | Delay used only by the fault-injection run (M3 evidence) | `0` |
+| `SEED` | `false` = do not load the demo data when the database is empty | `true` |
+| `SEED_LOAD_USERS` | Extra synthetic members for the k6 load test | `0` |
+| `REPORT_SIGNING_KEY` | Ed25519 private key (PKCS8 PEM on one line with `\n`) that signs reports | `-----BEGIN PRIVATE KEY-----\n…` |
+| `REPORT_SIGNING_KID` | Key id in each signature and in the published key set | `daleelna-2026-12` |
+| `VITE_API_URL` | API address built into the web app (set in Vercel) | `http://localhost:8080/v1` |
+
 The full picture (C4 containers and components, sequence diagrams, deployment, data view) is in the M2 document and in `docs/diagrams/`.
 
 ## Tests and evidence
@@ -127,17 +175,21 @@ GitHub Actions (`.github/workflows/prototype.yml`) runs the same tests again on 
 
 | Path | What it is |
 |---|---|
-| `docs/M1/successEnablers_daleelna.pdf` | Milestone 1, updated copy for Daleelna Careers |
-| `docs/M2/successEnablers_daleelna.pdf` | Milestone 2, Software Architecture Document |
-| `docs/M3/successEnablers_daleelna.pdf` | Milestone 3, prototype report and evidence |
-| `docs/M3/Daleelna_5pct_Quota_Prototype.mp4` | Video walkthrough of the 11 screens |
-| `docs/M4/successEnablers_daleelna.pdf` | Milestone 4, ATAM-style evaluation |
+| `docs/M1/successEnablers_daleelna.pdf` | Milestone 1: Proposal and Architectural Requirements (14 pages) |
+| `docs/M2/successEnablers_daleelna.pdf` | Milestone 2: Software Architecture Document (44 pages) |
+| `docs/M3/successEnablers_daleelna.pdf` | Milestone 3: prototype report, final version (32 pages); section 7 describes the work after the evaluation |
+| `docs/M3/Daleelna_5pct_Quota_Prototype.mp4` | Video walkthrough of the 11 screens, recorded for M3 |
+| `docs/M4/successEnablers_daleelna.pdf` | Milestone 4: ATAM-style evaluation, final version (16 pages); section 8 is the follow-up |
+| `docs/successEnablers_daleelna_M3_M4.pdf` | Milestones 3 and 4 in one file, final version (48 pages) |
+| `docs/successEnablers_daleelna_all.pdf` | All four milestones in one file, with a bookmark for each (106 pages) |
 | `app/api` | Daleelna API (modules, pipeline, tests, evidence scripts) |
 | `app/web` | Web app (12 screens, browser walkthrough) |
-| `docs/diagrams` | Mermaid sources for every diagram |
+| `docs/diagrams` | Diagram sources (Mermaid, and Python for the C4 figures with their SVGs) |
 | `docs/api` | OpenAPI 3.1, event schemas, compliance report schema |
 | `docs/adr` | Architecture decision records ADR-001 to ADR-013, ADR-016 and ADR-017 (ADR-014 and ADR-015 are reserved in M4) |
 | `docs/traceability` | QAS to elements, tactics, ADRs and tests, plus the check script |
+| `docs/deploy.md`, `render.yaml`, `app/web/vercel.json` | How we host the live demo, reset it, back it up and roll back |
+| `.github/workflows` | `prototype` (tests on both stores, web test, evidence, compose walkthrough), `docs checks`, `nightly backup` |
 
 ## Prototype video
 
