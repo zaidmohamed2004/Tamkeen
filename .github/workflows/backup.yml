@@ -1,0 +1,66 @@
+name: nightly backup
+# M4 risk R8: the free Atlas tier has no backups of its own. Every night we dump the Main Database and
+# the Sensitive Store with a read-only Atlas user, encrypt the dump with gpg (AES-256, passphrase in
+# BACKUP_PASSPHRASE) and keep it 7 days as a workflow artifact. The repo is public, so only the
+# encrypted file is uploaded. How to restore: docs/deploy.md, section 11.
+on:
+  schedule:
+    - cron: '30 1 * * *' # 01:30 UTC, 03:30 Cairo time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: dump, encrypt and keep 7 days
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          BACKUP_MONGO_URL: ${{ secrets.BACKUP_MONGO_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$BACKUP_MONGO_URL" || { echo "BACKUP_MONGO_URL is not set"; exit 1; }
+          test "${#BACKUP_PASSPHRASE}" -ge 32 || { echo "BACKUP_PASSPHRASE is missing or shorter than 32 characters"; exit 1; }
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Dump both databases (read-only user, mongodump from the mongo:8 image)
+        env:
+          BACKUP_MONGO_URL: ${{ secrets.BACKUP_MONGO_URL }}
+        run: |
+          mkdir -p dump
+          for db in daleelna daleelna_vault; do
+            docker run --rm --user "$(id -u):$(id -g)" -e BACKUP_MONGO_URL -v "$PWD/dump:/dump" mongo:8 \
+              sh -c 'mongodump --quiet --uri "$BACKUP_MONGO_URL" --db "$0" --archive="/dump/$0.archive" --gzip' "$db"
+          done
+          ls -l dump
+      - name: Encrypt with gpg and delete the plain dump
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          name="daleelna-backup-$(date -u +%Y-%m-%dT%H%MZ)"
+          tar -cf backup.tar -C dump daleelna.archive daleelna_vault.archive
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$name.tar.gpg" backup.tar
+          shred -u backup.tar dump/*.archive
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
+      - name: Check the encrypted backup opens and holds both databases
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt "$BACKUP_NAME.tar.gpg" | tar -tvf - | tee contents.txt
+          grep -q ' daleelna.archive$' contents.txt
+          grep -q ' daleelna_vault.archive$' contents.txt
+      - name: Keep the encrypted file for 7 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_NAME }}.tar.gpg
+          retention-days: 7
+          if-no-files-found: error

@@ -143,3 +143,41 @@ With `AUTH_MODE=firebase` the API checks Firebase ID tokens, then loads the user
 - **Web app:** Vercel, **Deployments**, the last good one, **Instant Rollback**.
 - **Code:** fix forward with a normal pull request, or `git revert` the bad merge on a branch and open a pull request. We never force-push or rewrite history.
 - **Data:** the free Atlas tier has no point-in-time restore; for the demo, the reset in section 7 brings back a known state.
+
+## 11. Nightly backups (M4 risk R8)
+
+The free Atlas tier has no backups, so `.github/workflows/backup.yml` makes one every night at 01:30 UTC (03:30 Cairo time), and on demand from **Actions, nightly backup, Run workflow**:
+
+1. It dumps `daleelna` and `daleelna_vault` with `mongodump` (from the `mongo:8` image), using a **read-only** Atlas user, so a bug or a leaked backup secret can never change the data.
+2. It puts both dumps in one tar file and encrypts it with `gpg` (AES-256, passphrase from `BACKUP_PASSPHRASE`), then deletes the plain dump.
+3. It checks the encrypted file opens with the passphrase and holds both databases.
+4. It keeps only the encrypted file as a workflow artifact for **7 days**. Our repo is public, so anyone signed in to GitHub can download artifacts; without the passphrase the file is useless.
+
+**Setup, once:**
+
+1. Atlas, **Database Access, Add New Database User**: `daleelna_backup`, generated password, **Specific Privileges**: `read` on `daleelna` and `read` on `daleelna_vault` (two lines). Build its connection string like in section 1, with no database name.
+2. Make the passphrase on the Mac: `openssl rand -base64 48 | tr -d '\n' > ~/daleelna-secrets/backup-passphrase.txt`. Keep a copy in the locked note: **without it no backup can ever be opened.**
+3. GitHub, **Settings, Secrets and variables, Actions, New repository secret** (or `gh secret set` from the Mac):
+   | Secret | Value |
+   |---|---|
+   | `BACKUP_MONGO_URL` | Connection string of `daleelna_backup` |
+   | `BACKUP_PASSPHRASE` | Contents of `backup-passphrase.txt` (at least 32 characters, the workflow checks) |
+
+   The workflow also uses the existing `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` to pull `mongo:8`.
+
+GitHub pauses scheduled workflows in a public repo after 60 days without any commit; **Actions, nightly backup, Enable workflow** turns it back on.
+
+**Restoring** (overwrites the live data, so only on purpose):
+
+```bash
+brew install gnupg
+gh run list --workflow backup.yml --limit 5
+gh run download <run id> --dir ~/daleelna-restore
+cd ~/daleelna-restore/daleelna-backup-*
+gpg --decrypt daleelna-backup-*.tar.gpg > backup.tar
+tar -xf backup.tar
+mongorestore --uri "$(pbpaste)" --archive=daleelna.archive --gzip --drop --nsInclude 'daleelna.*'
+mongorestore --uri "$(pbpaste)" --archive=daleelna_vault.archive --gzip --drop --nsInclude 'daleelna_vault.*'
+```
+
+`gpg` asks for the passphrase. Before each `mongorestore`, copy the right connection string from the locked note: `MONGO_URL` (main user) for the first, `VAULT_URL` (vault user) for the second. They have `readWrite`, which includes dropping and refilling collections. Then restart the API on Render, and delete `~/daleelna-restore`. The Sensitive Store records stay encrypted inside the backup, so they can only be read with the same `VAULT_KEY` and `VAULT_KEYS` as before.
